@@ -1,12 +1,15 @@
 package cn.edu.whut.sept.zuul;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 表示游戏地图中的一个房间。
@@ -136,6 +139,19 @@ public class Room
             return null;
         }
         return exits.get(direction.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * 返回当前房间全部出口方向的只读副本。
+     *
+     * <p>结果保留出口的添加顺序，供图形界面展示可选方向或其它调用者遍历；
+     * 修改返回集合不会影响房间自身。</p>
+     *
+     * @return 出口方向单词的不可修改有序集合
+     */
+    public Set<String> getExitDirections()
+    {
+        return Collections.unmodifiableSet(new LinkedHashSet<>(exits.keySet()));
     }
 
     /**

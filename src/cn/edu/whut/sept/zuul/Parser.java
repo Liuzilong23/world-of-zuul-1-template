@@ -67,7 +67,22 @@ public class Parser
             return new Command("quit", null);
         }
 
-        String inputLine = reader.nextLine();
+        return parseLine(reader.nextLine());
+    }
+
+    /**
+     * 解析一行已经是字符串形式的用户输入，不读取扫描器也不输出提示符。
+     *
+     * <p>该方法供图形界面等非终端调用者复用同一套命令词规范化与合法性规则，
+     * 保证不同输入载体得到完全相同的 {@link Command}。</p>
+     *
+     * @param inputLine 一行原始用户输入，不能为 {@code null}
+     * @return 解析出的命令；若第一个单词不合法，则返回的命令词为 {@code null}
+     * @throws NullPointerException 当输入为 {@code null} 时抛出
+     */
+    public Command parseLine(String inputLine)
+    {
+        Objects.requireNonNull(inputLine, "inputLine must not be null");
         String[] words = inputLine.trim().split("\\s+");
         String word1 = null;
         String word2 = null;

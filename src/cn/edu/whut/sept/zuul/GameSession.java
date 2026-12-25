@@ -1,0 +1,129 @@
+package cn.edu.whut.sept.zuul;
+
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Scanner;
+
+/**
+ * 面向图形界面和自动化调用的单局游戏会话。
+ *
+ * <p>控制台入口 {@link Main} 通过 {@link Game#play()} 循环读取标准输入；Swing 界面
+ * 则以“一次提交一行命令、返回本次文本结果”的方式驱动同一套 {@link Game}、
+ * {@link Parser} 和领域规则。会话把游戏输出重定向到内存缓冲，逐次取出并规范化换行，
+ * 因而不会占用真实终端，也不会复制任何命令处理逻辑。</p>
+ *
+ * @since 2.1
+ */
+public final class GameSession
+{
+    /** 底层游戏实例，持有全部房间、玩家和命令处理器。 */
+    private final Game game;
+
+    /** 与游戏共用同一规则但读取字符串命令的解析器。 */
+    private final Parser parser;
+
+    /** 捕获本次命令输出的内存字节缓冲区。 */
+    private final ByteArrayOutputStream outputBytes;
+
+    /** 写入内存缓冲区的 UTF-8 打印流，同时传给 Game。 */
+    private final PrintStream output;
+
+    /** 当前会话是否已经执行了无参数的 quit。 */
+    private boolean finished;
+
+    /**
+     * 使用独立随机源创建新一局图形界面会话。
+     */
+    public GameSession()
+    {
+        this(new Random());
+    }
+
+    /**
+     * 使用指定随机源创建一局可重复测试的会话。
+     *
+     * @param random 决定魔法饼干初始房间的随机源，不能为 {@code null}
+     * @throws NullPointerException 当随机源为 {@code null} 时抛出
+     */
+    GameSession(Random random)
+    {
+        Objects.requireNonNull(random, "random must not be null");
+        outputBytes = new ByteArrayOutputStream();
+        output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8);
+        // 图形界面不调用 Scanner；传入空的脚本化输入即可满足 Game 的依赖。
+        game = new Game(new Scanner(""), output, random);
+        parser = new Parser(new Scanner(""), output);
+    }
+
+    /**
+     * 执行一行用户命令并返回本次产生的全部文本。
+     *
+     * <p>输入通过 {@link Parser#parseLine(String)} 解析，再交给
+     * {@link Game#processCommand(Command)} 执行，因此与终端版本共享命令词法和规则。
+     * 输入未知、缺少参数或操作失败时返回相应提示而不抛出异常；当命令结束本局时，
+     * 在本次结果末尾追加与控制台一致的告别语。结束后继续调用不会改变状态，返回空串。</p>
+     *
+     * @param inputLine 一行原始命令，例如 {@code go east} 或 {@code items}
+     * @return 本次命令产生的可显示文本，统一以 LF 换行；已结束后返回空串
+     * @throws NullPointerException 当输入为 {@code null} 时抛出
+     */
+    public String execute(String inputLine)
+    {
+        Objects.requireNonNull(inputLine, "inputLine must not be null");
+        if(finished)
+        {
+            return "";
+        }
+
+        outputBytes.reset();
+        Command command = parser.parseLine(inputLine);
+        boolean ended = game.processCommand(command);
+        output.flush();
+
+        String result = outputBytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+        if(ended)
+        {
+            finished = true;
+            if(!result.isEmpty() && !result.endsWith("\n"))
+            {
+                result += "\n";
+            }
+            result += "Thank you for playing.  Good bye.\n";
+        }
+        return result;
+    }
+
+    /**
+     * 判断本局是否已经由 quit 正常结束。
+     *
+     * @return 已结束返回 {@code true}，否则返回 {@code false}
+     */
+    public boolean isFinished()
+    {
+        return finished;
+    }
+
+    /**
+     * 返回本局玩家，供图形界面渲染位置、出口、房间物件和背包状态。
+     *
+     * @return 当前玩家对象
+     */
+    public Player getPlayer()
+    {
+        return game.getPlayer();
+    }
+
+    /**
+     * 返回本局创建的全部房间，供同包图形界面构建地图。
+     *
+     * @return 当前游戏的房间列表
+     */
+    List<Room> getRooms()
+    {
+        return game.getRooms();
+    }
+}
