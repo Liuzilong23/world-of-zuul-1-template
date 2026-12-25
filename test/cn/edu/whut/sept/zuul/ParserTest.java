@@ -3,6 +3,7 @@ package cn.edu.whut.sept.zuul;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -118,5 +119,33 @@ class ParserTest
         {
             assertTrue(text.contains(word), word);
         }
+    }
+
+    /**
+     * 验证图形界面使用的 parseLine 直接解析字符串且不会输出终端提示符。
+     */
+    @Test
+    void parsesStringLineWithoutConsumingScannerOrWritingPrompt()
+    {
+        Parser parser = parserFor("go west\n");
+        bytes.reset();
+
+        Command command = parser.parseLine("  TAKE   Notebook  extra ");
+
+        assertEquals("take", command.getCommandWord());
+        assertEquals("notebook", command.getSecondWord());
+        assertEquals(0, bytes.size());
+        assertEquals("go", parser.getCommand().getCommandWord());
+    }
+
+    /**
+     * 验证直接解析字符串时拒绝 null，避免图形界面静默吞掉调用错误。
+     */
+    @Test
+    void rejectsNullInputForDirectStringParsing()
+    {
+        Parser parser = parserFor("");
+
+        assertThrows(NullPointerException.class, () -> parser.parseLine(null));
     }
 }

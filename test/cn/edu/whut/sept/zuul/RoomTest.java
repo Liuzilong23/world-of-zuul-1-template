@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 /**
@@ -119,5 +122,22 @@ class RoomTest
         assertThrows(IllegalArgumentException.class, () -> room.setExit(null, room));
         assertThrows(NullPointerException.class, () -> room.setExit("north", null));
         assertThrows(NullPointerException.class, () -> room.addItem(null));
+    }
+
+    /**
+     * 验证图形界面可读取有序出口方向，但返回的集合不能反向修改房间。
+     */
+    @Test
+    void exposesOrderedReadOnlyExitDirections()
+    {
+        Room room = new Room("at the junction");
+        Room second = new Room("second room");
+        Room third = new Room("third room");
+        room.setExit("east", second);
+        room.setExit("north", third);
+
+        assertEquals(List.of("east", "north"), new ArrayList<>(room.getExitDirections()));
+        assertThrows(UnsupportedOperationException.class, () -> room.getExitDirections().add("west"));
+        assertNull(room.getExit("west"));
     }
 }
