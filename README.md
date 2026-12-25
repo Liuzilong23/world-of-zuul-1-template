@@ -68,9 +68,9 @@
 
 开发与验证环境：Windows、JDK 17 及以上（本项目在 Eclipse Temurin JDK 21.0.13.1 上验证）、Maven Wrapper 3.4.0 / Maven 3.9.16。
 
-### 图形界面（默认入口）
+### 简体中文图形界面（默认入口）
 
-`mvn package` 生成的可执行 jar 默认启动 Swing 图形窗口。在项目根目录打开 PowerShell：
+`mvn package` 生成的可执行 jar 默认启动**简体中文 Swing 图形窗口**。窗口标题为“World of Zuul · 校园探险（汉化版）”。在项目根目录打开 PowerShell：
 
 ```powershell
 # 下载 Maven、编译并运行全部 JUnit 5 测试
@@ -81,7 +81,13 @@
 java -jar target\world-of-zuul-1.0.0.jar
 ```
 
-图形界面提供：当前房间、可点击的出口按钮、可拾取的房间物件、背包 Drop / Drop Everything 按钮、负重进度条、高亮当前位置的校园地图、操作记录与命令输入框。截图见 [docs/images/gui-initial.png](docs/images/gui-initial.png) 与 [docs/images/gui-playing.png](docs/images/gui-playing.png)。
+界面已完整汉化：当前位置、可走出口、房间里的物品、你的背包、负重、校园地图、快捷操作、活动记录和提示均为中文。房间命名为大学正门、报告厅、校园酒馆、计算机实验室、行政办公室；物品为地图、笔记本、三明治、笔记本电脑、电池、打印机、魔法饼干。可用按钮完成全部操作，也可在输入框输入中文命令，例如：
+
+- 查看与移动：`查看`、`前往 东`、`回退`、`物品`、`帮助`、`退出`
+- 物品交互：`拾取 地图`、`丢弃 地图`、`丢弃 全部`、`吃 魔法饼干`
+- “前往”可跟 `东/南/西/北`（亦可写 `东边/向东` 等）；英文原命令词仍可识别，但中文物品名以界面显示为准
+
+截图见 [docs/images/gui-initial.png](docs/images/gui-initial.png) 与 [docs/images/gui-playing.png](docs/images/gui-playing.png)。
 
 ### 原控制台入口（保留）
 
@@ -92,4 +98,4 @@ java -cp target\classes cn.edu.whut.sept.zuul.Main
 
 首次执行 `mvnw.cmd` 需要联网下载 Maven 及 JUnit 依赖，随后可从本机 Maven 缓存离线运行。Linux / macOS 使用 `./mvnw clean test`，图形界面使用 `./mvnw clean package && java -jar target/world-of-zuul-1.0.0.jar`。
 
-新增命令：`look`、`back`、`take <item>`、`drop <item>` / `drop all`、`items`、`eat cookie`。初始负重上限 5.0 kg；魔法饼干在新游戏开始时随机放在一个房间，吃掉后永久增加 5.0 kg。图形界面与命令行共用同一套 `Game` / `Parser` / `GameSession` 规则，不包含第二套游戏逻辑。设计说明见 [REPORT.md](REPORT.md)，开发过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。
+两种界面共用同一套 `Game` / `Parser` / `GameSession` 领域规则，不包含第二套游戏逻辑：`GameText.CHINESE` 提供中文提示、房间与物品文本并规范化中文命令别名；`GameText.ENGLISH` 保留原控制台英文输出，既有英文行为不变。初始负重上限 5.0 kg；魔法饼干在新游戏开始时随机放在一个房间，吃掉后永久增加 5.0 kg。设计说明见 [REPORT.md](REPORT.md)，开发过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。

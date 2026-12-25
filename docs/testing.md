@@ -2,24 +2,25 @@
 
 ## 1. 测试策略
 
-采用 JUnit 5 编写自动化测试，覆盖领域规则、控制台命令流程和图形界面控制器；另对真实 Swing 界面进行有窗口的冒烟验收。
+采用 JUnit 5 编写自动化测试，覆盖领域规则、控制台命令流程、图形界面控制器与简体中文本地化；另对真实 Swing 界面进行有窗口的冒烟验收。
 
 - **实体 / 值对象单元测试**：直接构造 `Item`、`Room`、`Player`、`Command`、`CommandWords`、`Parser`，验证正常路径、边界值和异常输入。
 - **游戏流程集成测试**：向 `Game` 注入脚本化 `Scanner`、内存 `PrintStream` 和固定种子 `Random`，驱动真实的 `processCommand()` / `play()`，检查输出文本、玩家状态、房间状态和随机放置结果。
 - **图形界面控制器测试**：`GameSession` 不创建窗口，测试向它逐行提交文本，断言返回的显示文本、玩家状态、结束标志、非法输入处理和多会话独立性。
+- **本地化集成测试**：以 `GameText.CHINESE` 创建固定种子的 `GameSession`，提交“查看”“前往 东”“拾取 地图”“丢弃 全部”等中文命令，断言中文房间、物品、提示、错误、超重数值、帮助与退出文本；同时验证默认英文测试全部保持通过。
 - **图形界面冒烟 / 交互验收**：执行可执行 jar 确认 Swing 窗口启动并响应；另通过实际 Swing 组件的事件线程点击按钮，观察地图高亮、侧栏库存、容量进度条和活动记录同步变化。
 - **控制台手工验收**：从真实 `Main` 入口输入脚本，确认终端交互与自动测试一致。
 
-测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项。
+测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项，增加简体中文本地化测试后为 63 项。
 
 ## 2. 环境与命令
 
-- 日期：2026-12-25（GUI 迭代于下午进行）
+- 日期：2026-12-25（GUI 与汉化迭代于下午进行）
 - 操作系统：Windows
 - Java：Eclipse Temurin 21.0.13.1 LTS（Maven 编译 release 目标为 17）
 - 构建：Maven 3.9.16；仓库自带 Maven Wrapper 3.4.0
 - 测试框架：JUnit Jupiter 5.11.4、Maven Surefire 3.5.2
-- GUI：Java 内置 Swing / AWT，无额外第三方依赖；Nimbus 外观
+- GUI：Java 内置 Swing / AWT，无额外第三方依赖；Nimbus 外观；默认简体中文，原英文控制台保留
 
 在项目根目录执行：
 
@@ -41,7 +42,8 @@ java -jar target\world-of-zuul-1.0.0.jar
 | `PlayerTest` | 8 | 初始状态、构造校验、负重上限、浮点边界、查找丢弃、全部丢弃、扩容、位置历史回退 |
 | `GameTest` | 16 | 原命令回归、九个处理器输出、移动与多级回退、查看、房间 / 库存报告、拾取及超重、丢弃、魔法饼干、随机位置可注入、未知命令与退出 |
 | `GameSessionTest` | 8 | 图形界面控制器的初始房间显示、命令规范化、错误文本与状态不变、拾取/丢弃/扩容/结束、结束后忽略输入、会话独立性、随机源注入 |
-| **合计** | **57** | 覆盖原功能、三项扩充、重构及 GUI 控制层的主要正常、边界和失败路径 |
+| `ChineseLocalizationTest` | 6 | 中文房间/物品/出口视图、中文指令流程、错误与边界提示、魔法饼干与超重、帮助/退出、中英文命令词兼容 |
+| **合计** | **63** | 覆盖原功能、三项扩充、重构、GUI 控制层及中文本地化的主要正常、边界和失败路径 |
 
 测试类位于项目根 `test/cn/edu/whut/sept/zuul/`。`GameSessionTest` 与生产类同包，可把受控 `Random` 注入包级构造器，并直接观察 `Player` 状态，但不创建任何 Swing 窗口。
 
@@ -72,10 +74,14 @@ java -jar target\world-of-zuul-1.0.0.jar
 
 初次自渲染发现侧栏被 JViewport 按过长文本撑宽，导致出口按钮右侧和“Go West”下缘被裁剪。调整：显式约束侧栏首选宽度；出口改为纵向满宽布局；列表按钮统一 42 像素高度并按实际首选高度计算容器尺寸；位置富文本宽度改为 290 像素。重新自渲染及检查组件边界后，所有侧栏按钮位于可视区域内且不再重叠。
 
+### 4.4 第三轮：中文汉化
+
+`GameText` 初次加入后，`javadoc -Xdoclint:all -Werror` 报告 29 处单行 `/** @return ... */` 缺少描述，补充职责句后通过。英文 57 项回归测试先行全部通过，再加入 6 项中文本地化测试后一次运行 63/63 通过；实际中文界面自渲染确认微软雅黑字体、中文按钮、地图标签、日志与进度条正常显示。`GameText.CHINESE` 仅改变面向用户的文本与输入别名，领域命令、重量、随机、状态机均由原逻辑处理。
+
 ## 5. 最终自动测试结果
 
 ```text
-Tests run: 57, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 63, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -89,9 +95,10 @@ BUILD SUCCESS
 | PlayerTest | 8 | 8 | 0 |
 | GameTest | 16 | 16 | 0 |
 | GameSessionTest | 8 | 8 | 0 |
-| **合计** | **57** | **57** | **0** |
+| ChineseLocalizationTest | 6 | 6 | 0 |
+| **合计** | **63** | **63** | **0** |
 
-执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译 14 个生产源文件、8 个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 为 `cn.edu.whut.sept.zuul.GuiMain`，默认启动图形界面；原 `Main` 仍为控制台入口。
+执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译 15 个生产源文件（新增 `GameText`）、9 个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 为 `cn.edu.whut.sept.zuul.GuiMain`，默认启动简体中文图形界面；原 `Main` 仍为英文控制台入口。
 
 ## 6. 手工验收记录
 
@@ -115,19 +122,19 @@ quit
 
 观察结果：欢迎与起始 `outside` 物件正确；help 列出九命令；`go east`、`take notebook`、`back`、`drop notebook`、`go south`、`take laptop`、`items` 的房间与库存总重同步正确；输入 quit 后退出码 0。该次随机运行中魔法饼干出现在报告厅，说明随机放置真实生效；自动测试另用固定种子和可注入随机源验证数量与位置可重复。
 
-### 6.2 Swing 图形界面（第二轮）
+### 6.2 简体中文 Swing 图形界面（第二轮实现并汉化）
 
-构建并执行 `java -jar target\world-of-zuul-1.0.0.jar` 后出现标题为 `World of Zuul — Campus Adventure` 的独立窗口，进程响应正常，无控制台交互窗口。界面截图：
+构建并执行 `java -jar target\world-of-zuul-1.0.0.jar` 后出现标题为 `World of Zuul · 校园探险（汉化版）` 的独立窗口，进程响应正常。界面截图：
 
 - 初始界面：[`docs/images/gui-initial.png`](images/gui-initial.png)
 - 操作后的界面：[`docs/images/gui-playing.png`](images/gui-playing.png)
 
-在真实 Swing 组件树中通过 EDT 依次触发 `Take map`、`Go South`、`Take laptop`、`Items`：
+在真实 Swing 组件树中通过 EDT 依次触发 `拾取 地图`、`向南走`、`拾取 笔记本电脑`、`物品`：
 
-1. 当前位置文本从 outside 变为 `in a computing lab`；地图上高亮从 OUTSIDE 移到 COMPUTING LAB，出边标签变为 `north`、`east`，其余连线变暗。
-2. 左侧出现的出口按钮从 Go East / Go South / Go West 更新为 Go North / Go East；当前房间物件列表显示可拾取的 laptop 与 battery；拾取后剩余 Take battery，背包中出现 Drop map / Drop laptop 和 Drop Everything。
-3. 执行 Items 后活动记录显示房间总重 1.0 kg、背包总重 5.0 kg、容量上限 5.0 kg、剩余 0.0 kg；容量进度条达到 100%，Eat Cookie 在背包没有饼干时为禁用，Back 在访问历史非空时为可用。
-4. 界面日志为真实 `GameSession` 返回文本，操作按钮与命令输入框最终复用同一管线；没有出现丢字、越界或控件重叠。
+1. 位置文本从 `你位于大学正门外。` 变为 `你位于计算机实验室里。`；地图高亮从“大学正门”移到“计算机实验室”，出边标签变为“北”“东”，其余连线变暗。
+2. 左侧出口按钮由“向东走 / 向南走 / 向西走”更新为“向北走 / 向东走”；房间物件列表显示 `拾取 电池 · 1.0 kg` 与 `拾取 魔法饼干 · 0.2 kg`；背包显示 `丢弃 地图 · 0.5 kg`、`丢弃 笔记本电脑 · 4.5 kg` 和“全部丢弃”。
+3. 执行“物品”后活动记录显示房间物品总重 1.2 kg、背包总重 5.0 kg、负重上限 5.0 kg、剩余容量 0.0 kg；容量进度条达到 100%，“吃魔法饼干”因背包没有饼干而禁用，“回退”在历史非空时可用。
+4. 界面日志为真实 `GameSession` 中文返回文本，操作按钮通过中文别名进入同一 `Parser`/`Game` 管线；没有出现丢字、越界或控件重叠。英文控制台 `Main` 的输出由既有英文测试继续验证。
 
 自动测试不启动真实 JFrame，原因是无桌面 CI 环境无法创建窗口；Swing 控制层由 `GameSessionTest` 覆盖，窗口装配、样式与实际事件接线由上述 Windows GUI 冒烟验收覆盖。
 
@@ -135,4 +142,4 @@ quit
 
 - 未做压力测试或性能基准；没有覆盖率工具计量，使用需求到测试用例的可追溯和边界断言衡量覆盖，不宣称未经测量的覆盖率百分比。
 - GUI 自渲染验收只在当前 Windows + Temurin JDK 21 + Nimbus 环境进行，未在 Linux/macOS 桌面验证不同字体与 L&F；Nimbus 缺失时代码保留平台默认外观。
-- 未实现 README 其他可选方向（网络多人、数据库持久化）；目前包含原控制台界面、三项核心功能扩充与新增的第四项可选图形界面。
+- 未实现 README 其他可选方向（网络多人、数据库持久化）；目前包含原英文控制台、三项核心功能扩充、第四项可选图形界面以及其简体中文版本。
