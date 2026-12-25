@@ -68,17 +68,28 @@
 
 开发与验证环境：Windows、JDK 17 及以上（本项目在 Eclipse Temurin JDK 21.0.13.1 上验证）、Maven Wrapper 3.4.0 / Maven 3.9.16。
 
-在项目根目录打开 PowerShell：
+### 图形界面（默认入口）
+
+`mvn package` 生成的可执行 jar 默认启动 Swing 图形窗口。在项目根目录打开 PowerShell：
 
 ```powershell
 # 下载 Maven、编译并运行全部 JUnit 5 测试
 .\mvnw.cmd clean test
 
-# 编译后启动文字游戏（在控制台输入 help 查看命令，quit 退出）
+# 打包并启动图形界面
+.\mvnw.cmd clean package
+java -jar target\world-of-zuul-1.0.0.jar
+```
+
+图形界面提供：当前房间、可点击的出口按钮、可拾取的房间物件、背包 Drop / Drop Everything 按钮、负重进度条、高亮当前位置的校园地图、操作记录与命令输入框。截图见 [docs/images/gui-initial.png](docs/images/gui-initial.png) 与 [docs/images/gui-playing.png](docs/images/gui-playing.png)。
+
+### 原控制台入口（保留）
+
+```powershell
 .\mvnw.cmd compile
 java -cp target\classes cn.edu.whut.sept.zuul.Main
 ```
 
-首次执行 `mvnw.cmd` 需要联网下载 Maven 及 JUnit 依赖，随后可从本机 Maven 缓存离线运行。Linux / macOS 使用 `./mvnw clean test`。
+首次执行 `mvnw.cmd` 需要联网下载 Maven 及 JUnit 依赖，随后可从本机 Maven 缓存离线运行。Linux / macOS 使用 `./mvnw clean test`，图形界面使用 `./mvnw clean package && java -jar target/world-of-zuul-1.0.0.jar`。
 
-新增命令：`look`、`back`、`take <item>`、`drop <item>` / `drop all`、`items`、`eat cookie`。初始负重上限 5.0 kg；魔法饼干在新游戏开始时随机放在一个房间，吃掉后永久增加 5.0 kg。设计说明见 [REPORT.md](REPORT.md)，开发过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。
+新增命令：`look`、`back`、`take <item>`、`drop <item>` / `drop all`、`items`、`eat cookie`。初始负重上限 5.0 kg；魔法饼干在新游戏开始时随机放在一个房间，吃掉后永久增加 5.0 kg。图形界面与命令行共用同一套 `Game` / `Parser` / `GameSession` 规则，不包含第二套游戏逻辑。设计说明见 [REPORT.md](REPORT.md)，开发过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。

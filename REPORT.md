@@ -8,7 +8,7 @@
 
 ## 摘要
 
-本实践在保留 World of Zuul 原始 `go`、`help`、`quit` 行为的基础上，先完成基线运行、结构分析和 Javadoc 标注，再针对 `Game.processCommand()` 的条件分支分派问题进行面向对象重构，并完成三项功能扩充：房间物件与 `look` 命令、可连续回退的 `back` 命令、独立 `Player` 类及带负重限制的背包系统。新增 JUnit 5 自动化测试 46 项，最终全部通过；所有源代码、测试和文档均纳入 Git 版本管理并提交到个人 Fork。
+本实践在保留 World of Zuul 原始 `go`、`help`、`quit` 行为的基础上，先完成基线运行、结构分析和 Javadoc 标注，再针对 `Game.processCommand()` 的条件分支分派问题进行面向对象重构，并完成三项基本功能扩充：房间物件与 `look` 命令、可连续回退的 `back` 命令、独立 `Player` 类及带负重限制的背包系统。第一轮交付后，又在当日下午根据实际使用需要完成第四项可选扩充：Java Swing 图形用户界面（README 参考项 7），提供可点击的校园地图、方向与物件按钮、活动记录与容量进度条。新增 JUnit 5 自动化测试 57 项，最终全部通过；所有源代码、测试、新增截图和文档均纳入 Git 版本管理并提交到个人 Fork。
 
 ## 1. 样例工程结构与基线
 
@@ -95,10 +95,11 @@ JDK 21 编译 6 个原始源文件成功。脚本输入 `help`、`foo`、`go`、
 | README 要求 | 具体实现 | 验收证据 |
 |---|---|---|
 | 运行、描述样例，绘制 UML | 基线结构文档、前后两版类图、参数与返回值说明 | §1、§3、[`docs/baseline-analysis.md`](docs/baseline-analysis.md) |
-| Javadoc 标注全部源码 | 10 个生产源文件全部有包/类/方法/字段说明，关键步骤有行内注释 | `javadoc -Xdoclint:all` 通过，§5 |
+| Javadoc 标注全部源码 | 14 个生产源文件全部有包/类/方法/字段说明，关键步骤有行内注释 | `javadoc -Xdoclint:all` 通过，§5 |
 | 改进分派设计 | 新增 `CommandHandler` 函数式接口与处理器注册表 | §3.2、`Game.processCommand()` |
 | 约三项功能扩充 | ① 房间物件与 `look`；② 多级 `back`；③ `Player`/负重背包/魔法饼干 | §4 |
-| 编写并执行单元测试 | 6 个测试类 + 1 个集成测试类，共 46 个测试 | §6、[`docs/testing.md`](docs/testing.md) |
+| 可选图形界面扩充（README 参考项 7） | Swing 图形窗口：地图、方向、拾取/丢弃、容量、活动日志、命令框 | §4.4、`docs/images/gui-*.png` |
+| 编写并执行单元测试 | 8 个测试类，共 57 个测试（含 GUI 会话控制器与既有集成测试） | §6、[`docs/testing.md`](docs/testing.md) |
 | 根目录 `REPORT.md` | 本文件 | 仓库根目录 |
 
 ### 2.2 设计原则
@@ -343,7 +344,75 @@ sequenceDiagram
 
 **随机性可测**：不采用静态随机或隐藏时钟。`Game(Scanner, PrintStream, Random)` 包级构造器注入随机源，测试中用固定种子验证位置、用自定义返回 `bound - 1` 的 `Random` 验证可选定任意末位房间，同时每个测试实例独立房间 / 物件，不共享可变静态状态。
 
-### 4.4 最终命令帮助
+### 4.4 第四项可选扩充：Java Swing 图形用户界面（README 参考项 7）
+
+**迭代背景**：第一轮控制台版本交付并推送后，用户实际运行文字版，提出“希望不是只在命令行窗口里运行”。因此把“为游戏增加图形化用户界面”作为第一版之后的真实第二次迭代，而不是修改或补写第一轮的提交时间。该轮在 2026-12-25 下午独立编码、测试、提交并推送。
+
+**目标与边界**：提供可直接双击/运行 jar 打开的 Java Swing 桌面窗口，使移动、查看、拾取、丢弃、吃饼干、退出等操作可通过按钮完成，同时保留命令输入框作为完整命令入口。不重写游戏规则，不删除原控制台入口，不引入第三方 UI 依赖。
+
+**架构**：新增四个生产类，界面层只通过控制器访问原游戏核心，依赖方向为“Swing 视图 → 会话控制器 → 原 Game/领域模型”。
+
+```mermaid
+classDiagram
+    class GuiMain {
+        +main(String[] args)$ void
+    }
+    class ZuulFrame {
+        -GameSession session
+        -MapPanel mapPanel
+        -JTextArea logArea
+        +ZuulFrame()
+    }
+    class MapPanel {
+        -List~Room~ rooms
+        -Room currentRoom
+        +setCurrentRoom(Room room) void
+        +paintComponent(Graphics graphics) void
+    }
+    class GameSession {
+        -Game game
+        -Parser parser
+        -ByteArrayOutputStream outputBytes
+        -boolean finished
+        +GameSession()
+        +execute(String inputLine) String
+        +isFinished() boolean
+        +getPlayer() Player
+    }
+    class Game {
+        +play() void
+        ~processCommand(Command command) boolean
+    }
+    class Room
+    class Parser {
+        +parseLine(String inputLine) Command
+    }
+    GuiMain ..> ZuulFrame : launches on EDT
+    ZuulFrame --> GameSession : delegates every action
+    ZuulFrame --> MapPanel : displays current room
+    GameSession --> Game : drives package API
+    GameSession --> Parser : parses one line
+    MapPanel --> Room : reads exits and highlights
+```
+
+- **`GuiMain`**：在 `SwingUtilities.invokeLater` 中安装 Nimbus 外观、统一 Swing 默认字号并显示 `ZuulFrame`；无桌面（headless）时输出错误并退出而非抛出异常。
+- **`GameSession`**：把 `Game` 输出重定向到 `ByteArrayOutputStream`，通过新增的 `Parser.parseLine(String)` 解析一行命令后调用原 `Game.processCommand()`；每次返回本次文本（LF 换行），`quit` 时追加与原终端一致的告别语并置 `finished`，之后输入不再生效。它不依赖 Swing，可脱离窗口单元测试。
+- **`ZuulFrame`**：单窗口三部分布局。顶部为深色标题栏；左侧为当前房间富文本、可点击出口按钮、房间物件 Take 按钮、背包 Drop / Drop Everything 按钮、负重进度条；右侧上方为地图、下方为彩色快捷按钮（Look、Back、Items、Eat Cookie、Help、New Game、Quit）、可滚动活动记录与命令输入框。按钮可用状态随游戏状态变化，如无历史时 Back 禁用、未持饼干时 Eat Cookie 禁用、游戏结束后输入与操作禁用并可 New Game。
+- **`MapPanel`**：继承 `JPanel` 并自定义 `paintComponent`，以抗锯齿渐变背景、圆角节点、阴影与连线绘制 5 个房间。当前房间用金黄色高亮，当前可走出口连线与方向标签用亮蓝色，其余通路为灰蓝色；它只读取 `Room.getExitDirections()`，点击移动由 `ZuulFrame` 的方向按钮提交同一个 `go` 命令。
+- **`Parser.parseLine` 与 `Room.getExitDirections`**：原解析逻辑抽成可直接解析字符串且不输出提示符的公共方法，供 GUI 复用词法与大小写规范化；房间返回有序只读出口方向集合，避免界面依赖原始 `Map` 内部结构。
+- **打包与兼容**：`pom.xml` 配置 `maven-jar-plugin` 的 `Main-Class` 为 `GuiMain`，`java -jar target/world-of-zuul-1.0.0.jar` 默认打开图形界面；原 `Main` 类和控制台运行命令保持可用。Maven 构建无需额外 GUI 依赖，Swing/AWT 属于 JDK 的 `java.desktop` 模块。
+
+**界面验收截图**（真实 `ZuulFrame` 组件在 EDT 渲染；第二张为依次执行 Take map → Go South → Take laptop → Items 后的状态）：
+
+![Swing 图形界面初始状态：起始房间、地图与操作记录](docs/images/gui-initial.png)
+
+![Swing 图形界面操作后：在实验室满负重，地图高亮同步更新](docs/images/gui-playing.png)
+
+**实际验证**：有窗口运行 `java -jar target/world-of-zuul-1.0.0.jar`，窗口标题 `World of Zuul — Campus Adventure`、进程可响应；在真实 Swing 组件上以 EDT 点击按钮执行 `take map → go south → take laptop → items`，位置文本与地图高亮同步从 OUTSIDE 移到 COMPUTING LAB，出口按钮从 east/south/west 更新为 north/east，侧栏出现 Drop map、Drop laptop、Drop Everything，负重条显示 5.0/5.0 kg（100%），活动记录正确列出房间与库存总重。另有 8 项无窗口控制器测试覆盖全部关键命令结果。开发中修复了首次测试位置预期错误与侧栏 JViewport 撑宽导致按钮裁剪的问题，记录于 [`docs/testing.md`](docs/testing.md)。
+
+**完成价值**：README 可选参考项 7 已从“未选择的余地”变为实际可运行、可测试、可复现的第四项扩充；GUI 层对核心领域代码零侵入，保留了原终端可用性，并以新的真实提交时间延续了第一次交付之后的开发过程。
+
+### 4.5 最终命令帮助
 
 ```text
 help  go  quit  look  back  take  drop  items  eat
@@ -354,21 +423,22 @@ help  go  quit  look  back  take  drop  items  eat
 ## 5. 代码注释与编码规范
 
 - 包 `cn.edu.whut.sept.zuul` 增加 `package-info.java`，说明包职责与入口。
-- 所有生产类、接口、字段、构造器、方法均补充中文 Javadoc；带参数、返回值的写明 `@param`、`@return`，异常契约写明 `@throws`，接口与扩展点标明 `@since 2.0`。
+- 所有生产类、接口、字段、构造器、方法均补充中文 Javadoc；带参数、返回值的写明 `@param`、`@return`，异常契约写明 `@throws`，接口与扩展点标明 `@since 2.0`；GUI 层新增类标明 `@since 2.1` 并解释 Swing 序列化字段的 `transient` 约定。
 - 对关键数据流和分支编写“为什么”的注释：例如未知命令为何保留第二单词、拾取为何先加入玩家再移出房间、吃掉饼干为何先移除再扩容、浮点颜色如何避免误拒、EOF 为何视为退出。
 - 统一 Allman 大括号、4 空格缩进、类型与方法 camelCase、常量 `UPPER_SNAKE_CASE`、包名全小写；`CommandWords` 用不可变 `List.contains` 取代显式数组循环，`Room` 的出口拼接由反复字符串相加改为 `StringBuilder`。
 - `Command` 字段设为 `final`，`Item` 为 `final` 不可变类；`CommandWords` 使用不可变 `List.of`；返回列表采用不可变快照，避免外部绕过类方法篡改内部状态。
-- 保留原有类的历史作者标注，并更新版本为 2.0；未删除 README 的原始任务说明，只在其后追加“本地运行与测试”说明。
+- 保留原有类的历史作者标注，并更新版本为 2.0；未删除 README 的原始任务说明，只在其后追加“本地运行与测试”说明，GUI 迭代后更新为图形界面优先、原控制台入口保留。
 - 使用 `javac -Xlint:all` 编译及 `javadoc -Xdoclint:all` 检查，最终无编译警告、无 Javadoc 警告。
 
 ## 6. 测试
 
 ### 6.1 测试工具与可重复性
 
-项目原本无构建文件。新增 `pom.xml`：保留原模板 `src/` 布局，配置 Java 17 release、JUnit Jupiter 5.11.4 和 Surefire 3.5.2，并提供 Maven Wrapper（仅脚本模式，首次需联网下载 Maven 3.9.16 与测试依赖）。执行命令：
+项目原本无构建文件。新增 `pom.xml`：保留原模板 `src/` 布局，配置 Java 17 release、JUnit Jupiter 5.11.4、Surefire 3.5.2 与可执行 jar 的清单主类，并提供 Maven Wrapper（仅脚本模式，首次需联网下载 Maven 3.9.16 与测试依赖）。执行命令：
 
 ```powershell
-.\mvnw.cmd clean test
+.\mvnw.cmd clean verify
+java -jar target\world-of-zuul-1.0.0.jar   # 启动图形界面
 ```
 
 ### 6.2 测试组成与最终结果
@@ -377,14 +447,15 @@ help  go  quit  look  back  take  drop  items  eat
 |---|---:|---|
 | `CommandTest` | 3 | 命令值对象、未知命令、参数 |
 | `CommandWordsTest` | 4 | 九命令词表、非法输入、不可变视图、输出 |
-| `ParserTest` | 6 | 大小写 / 空白 / 多余词、未知 / 空行、EOF、注入输出 |
+| `ParserTest` | 8 | 大小写 / 空白 / 多余词、未知 / 空行、EOF、注入输出；GUI 复用的 `parseLine` 无提示解析与 null 拒绝 |
 | `ItemTest` | 3 | 不可变属性、显示格式、空值与非法重量 |
-| `RoomTest` | 6 | 出口、多物件 / 重名、重量、描述、非法参数 |
+| `RoomTest` | 7 | 出口、多物件 / 重名、重量、描述、非法参数；有序只读出口方向供 GUI 遍历 |
 | `PlayerTest` | 8 | 容量边界、浮点误差、拾取 / 丢弃、扩容、回退 |
 | `GameTest` | 16 | 真实命令流、房间 / 库存报告、超重一致性、吃饼干、随机注入、退出 |
-| **合计** | **46** |  |
+| `GameSessionTest` | 8 | GUI 控制器逐行执行、错误文本、状态同步、结束后忽略输入、会话独立、随机源注入；不创建窗口 |
+| **合计** | **57** |  |
 
-最终 Maven 输出：`Tests run: 46, Failures: 0, Errors: 0, Skipped: 0`、`BUILD SUCCESS`。测试分布于 7 个测试类，既测试实体边界，也测试真实 `play()` 主循环兼容性。更多矩阵、日志摘要与手工验收记录见 [`docs/testing.md`](docs/testing.md)。
+最终 Maven 输出：`Tests run: 57, Failures: 0, Errors: 0, Skipped: 0`、`BUILD SUCCESS`。测试分布于 8 个测试类，既测试实体边界、真实 `play()` 主循环兼容性，也测试图形界面会话控制器；另有 Windows 有窗口 Swing 启动、自渲染与按钮事件冒烟验收。更多矩阵、失败修正与手工验收记录见 [`docs/testing.md`](docs/testing.md)。
 
 ### 6.3 缺陷与修正
 
@@ -393,12 +464,14 @@ help  go  quit  look  back  take  drop  items  eat
 | D1 | 首次 `mvn test` | 45/46 通过，`GameTest.takeRejectsOverweightAndKeepsBothLocationsConsistent` 期待“剩余 0.5 kg”失败 | 用例同时先带 `map` 0.5 kg 和 `laptop` 4.5 kg，负载已满，实际剩余 0.0 kg；是测试预期算错，不是程序超重逻辑错误 | 修改场景为只携带 `laptop` 4.5 kg 后尝试 `battery` 1.0 kg，剩余正好 0.5 kg；增加背包数量、重量、房间仍有 battery、背包无 battery 的断言。重跑 46/46 通过。 |
 | D2 | Javadoc 校验 | 首次 `javadoc -Xdoclint:all` 报 `Game`、`Main` 缺注释；`Main` 还有隐式默认构造器警告 | 原模板把 `Game` 类注释写在 `package` 之前导致不附着；`Main` 未显式声明构造器 | 将类注释移到 package 之后、补充 `Main` 类与构造器注释，并把入口构造器设为 private；最终 Javadoc 检查通过。 |
 | D3 | 初始结构分析 | 初始 5 个房间均无物件，但要求“无物件时显示 `Items: none`”的界面分支没有自然触发点 | 每个房间都放入普通物件或随机饼干，集成路径永远不空 | 在 `RoomTest.emptyRoomDescriptionSaysItemsNone` 直接测试空房间，并让 `printItems` 覆盖空库存 `(none)`；区分展示层状态与预设地图。 |
+| D4 | GUI 测试首次运行 | 56/57 通过，`GameSessionTest.honorsInjectedRandomSourceForMagicCookie` 期待在 office 取 cookie 成功而失败 | 测试把饼干固定在 office，却让未移动玩家在 outside 执行 `take cookie`；是前置位置遗漏，不是拾取逻辑错误 | `fixedLast` 只断言饼干位于 office 且 outside 无饼干；另用种子 0（饼干位于 outside）的会话执行 take 并断言库存 1 件；重跑 57/57 通过。 |
+| D5 | GUI 首次自渲染 | 侧栏按钮右侧、Go West 下缘被裁剪，与下一分组标题重叠 | `JViewport` 按较长按钮的首选宽度把侧栏撑到 413 px 而可视宽 380 px；出口三按钮按两列布局且容器高度按 36 px 估算，实际 Nimbus 按钮首选高 42 px | 显式设定侧栏首选宽 360 px；出口改纵向满宽布局，列表按钮统一 42 px 高并按 42 px + 6 px 间距计算容器高度，定位文本宽 290 px；检查组件边界全部在视口内并重拍两张 GUI 截图。 |
 
 ## 7. 版本管理与个人软件过程
 
 ### 7.1 Git 提交记录
 
-所有实现提交均位于个人 Fork 的 `master` 分支，提交作者为仓库本地配置的 GitHub 身份 `Liuzilong23`，不改全局 Git 配置。实际提交顺序：
+所有实现提交均位于个人 Fork 的 `master` 分支，提交作者为仓库本地配置的 GitHub 身份 `Liuzilong23`，不改全局 Git 配置。到 GUI 代码与测试提交为止，个人新增 9 条代码 / 文档 / 构建提交（另有本轮 GUI 文档与截图同步提交一条）。实际提交顺序：
 
 | 提交 | 时间（+08:00） | 类型 | 内容 |
 |---|---|---|---|
@@ -408,21 +481,26 @@ help  go  quit  look  back  take  drop  items  eat
 | `6109447` | 2026-12-25 12:19:17 | feat | 命令处理器注册表重构 + 三项功能扩充的完整实现 |
 | `afa8312` | 2026-12-25 12:20:48 | test | 领域单元测试和游戏流程集成测试 |
 | `ca254d5` | 2026-12-25 12:21:27 | build | Maven Wrapper 与跨平台行尾约定 |
+| `28e06b0` | 2026-12-25 12:23:59 | docs | 第一轮最终实践报告、三张 UML/时序图、测试记录与 README 更新 |
+| `e196e71` | 2026-12-25 16:02:21 | feat | 第二次真实迭代：Swing 图形界面、会话控制器、地图面板、可执行 jar 主类 |
+| `5be1f91` | 2026-12-25 16:02:24 | test | `GameSessionTest` 等 11 项新增测试，总数由 46 提升到 57 |
 
-此后文档更新（README、REPORT、测试记录、最终报告）单独提交并推送。提交前核对 `git status` 工作区无遗漏的未跟踪源文件；`target/`、`.idea/`、`out/` 等构建 / IDE 产物均在 `.gitignore` 中，不进入历史。
+GUI 文档、两张新截图、README 与本报告更新单独提交并推送；提交前核对 `git status` 工作区无遗漏的未跟踪源文件。`target/`、`.idea/`、`out/` 等构建 / IDE 产物均在 `.gitignore` 中，不进入历史。第一轮推送的最终提交 `28e06b0` 与第二轮新提交时间相隔约 3 小时 38 分，确为第一轮交付之后的新工作，而非重写旧历史。
 
 ### 7.2 PSP 式活动时间线
 
-本次实践使用 Git 提交时间作为客观里程碑。开发集中在 2026-12-25 的一次会话中：
+本次实践使用 Git 提交时间作为客观里程碑，包含同一天的两个真实阶段：
 
 | 活动 | 实际观察 / 记录 |
 |---|---|
 | 环境与基线 | GitHub 注册、Fork 纠正为真实 Fork、安装 GitHub Desktop / JDK 21 / IntelliJ IDEA；12:11 左右编译运行原始项目，基线输出保存于分析记录。 |
 | 需求、计划与结构 | `da7e936` 12:12:40 固化计划与基线 UML；计划按三轮读题→标注→设计→编码→测试→报告推进。 |
 | 构建、标注、实现、测试 | 12:17:52 建 Maven；12:18:20 Javadoc 里程碑；12:19:17 完成重构与三项功能；12:20:48 固化 46 项测试；12:21:27 加分发包装。 |
-| 验收与总结 | 手工脚本确认九个命令、报告厅 / 实验室物件、背包总重与回退；整理测试文档、项目报告与最终报告模板。 |
+| 第一轮验收与交付 | 12:23:59 提交并推送最终文档 `28e06b0`；手工脚本确认九个命令、报告厅 / 实验室物件、背包总重与回退；Word/PDF 报告生成。 |
+| 第二轮 GUI 实现 | 15:55 左右开始分析 Swing 接入点；15:58 控制器与既有测试增至 57 项通过；16:02:21 提交 `e196e71`。界面冒烟发现侧栏布局裁剪并调整；随后完成截图与文档。 |
+| 第二轮测试与交付 | 16:02:24 提交 `5be1f91`；57/57 自动测试通过，严格 javac/javadoc 通过；可执行 jar 启动真实窗口；更新 README、REPORT、截图和 Word 报告并推送 GUI 提交。 |
 
-实际集中在很短的会话内完成，未把计划中的百分比估算伪造成详细工时；记录精确到可核验的提交时间。开发计划与约定见 [`docs/development-plan.md`](docs/development-plan.md)。
+两轮实现仍集中在同一天内完成，未把计划中的百分比估算伪造成详细工时，也未修改作者日期或提交时间；记录精确到可核验的提交时间。开发计划与约定见 [`docs/development-plan.md`](docs/development-plan.md)。
 
 ### 7.3 过程中的问题与处理
 
@@ -431,6 +509,8 @@ help  go  quit  look  back  take  drop  items  eat
 3. **推送认证交互**：命令行 Git 使用系统 Git Credential Manager 时进入交互授权提示，不是仓库权限或提交失败；保留已创建的本地提交，待通过已授权的 GitHub 客户端 / 交互登录完成推送后核对远端。此过程说明本地 commit 与远端可见成果是两件事，最终以远端分支指针为准。
 4. **测试先失败再转绿**：见 D1。保留首次失败记录而非只写通过结果，是对测试有效性和过程真实性的验证。
 5. **随机性导致测试不稳定**：直接 `new Random()` 或静态随机使“饼干在哪”不可重复。通过依赖注入随机源，让生产默认真随机、测试可固定或完全控制，同时校验不变量（始终恰好一个）。
+6. **GUI 线程与可测试性**：Swing 组件只能在事件调度线程访问，若把游戏规则写进按钮监听器将无法无窗口测试。通过 `GameSession` 纯控制层复用 `Game.processCommand()`，窗口只做展示与事件转发；既避免逻辑重复，也让 8 项控制器测试无显示环境即可执行。
+7. **GUI 布局裁剪**：见 D5。边界数据表明侧栏首选宽被内容撑大且出口按钮高度小于 Nimbus 实际高度；通过显式宽度、满宽纵向布局和统一高度修复，而非仅凭截图目测。最终自渲染截图来自真实组件绘制，不伪造界面外观。
 
 ## 8. 任务总结
 
@@ -440,11 +520,12 @@ help  go  quit  look  back  take  drop  items  eat
 - 房间可存任意数量物件；`look` 显示位置、出口、物件详情及重量。
 - `back` 可按真实访问历史多级回退，无历史时不移动且友好提示。
 - 独立 `Player` 统一维护当前位置、背包、容量与历史；拾取 / 超重 / 单件丢弃 / 全部丢弃 / 整理报告 / 魔法饼干扩容均可用，失败路径不破坏状态。
-- 源码 Javadoc 覆盖完整，JUnit 46 项通过，可重复的 Maven Wrapper 构建已生效。
+- 第二轮新增 Java Swing 图形窗口与可执行 jar 默认入口：地图高亮、方向 / 拾取 / 丢弃 / 快捷按钮、容量进度条、活动记录和命令框均实际可用；原控制台入口保留。
+- 源码 Javadoc 覆盖完整，JUnit 57 项通过；`javac -Xlint:all -Werror`、`javadoc -Xdoclint:all -Werror` 通过；可重复的 Maven Wrapper 构建与 GUI 实际启动已生效。
 
 ### 8.2 不足与可继续改进点
 
-- 当前交互为控制台英文界面，属于“基本实现”；未实现 README 的可选网络多人、图形界面、数据库持久化。
+- 已增加可选图形界面，但仍属于单机基本实现；未实现 README 的可选网络多人、数据库持久化。Swing 界面在 Windows + Nimbus 下验证，其它系统字体与 L&F 未实机覆盖。
 - 物件名称按单词交互，不支持带空格的名称；若要支持可扩展解析器引号词法，但这超出基本要求。
 - 属性（容量、初始物品、奖励）定义为常量 / 初始化代码，后续可外置为配置文件。
 - 可继续添加 JaCoCo 覆盖率、Checkstyle、持续集成构建；本实践只声称执行了已记录的测试，不宣称覆盖率数字。
@@ -452,7 +533,7 @@ help  go  quit  look  back  take  drop  items  eat
 
 ### 8.3 体会
 
-这次实践最直接的收获是把“能工作”与“易演进、可验证”区分开。原代码只有五个房间也能运行，但新增一个命令要修改中央分支、无法给房间放物件，逻辑和 I/O 绑死。通过把小而明确的职责交给 `Item`、`Room`、`Player`，用处理器注册表承担扩展点，再用注入依赖和边界断言验证，才能在扩展功能时仍保持原始行为可回归。同时，版本历史、测试失败和修正记录本身就是软件过程的重要部分，应与最终代码一起保留。
+这次实践最直接的收获是把“能工作”与“易演进、可验证”区分开。原代码只有五个房间也能运行，但新增一个命令要修改中央分支、无法给房间放物件，逻辑和 I/O 绑死。通过把小而明确的职责交给 `Item`、`Room`、`Player`，用处理器注册表承担扩展点，再用注入依赖和边界断言验证，才能在扩展功能时仍保持原始行为可回归。增加 GUI 时沿用这一原则：Swing 只负责展示与交互，`GameSession` 适配同一游戏内核，因此新界面没有复制规则，原命令及其测试继续有效。同时，版本历史、测试失败和修正记录本身就是软件过程的重要部分，应与最终代码一起保留。
 
 ## 9. 参考资料
 
@@ -463,3 +544,4 @@ help  go  quit  look  back  take  drop  items  eat
 5. Oracle. *Javadoc Tool* 与 *How to Write Doc Comments for the Javadoc Tool*. <https://www.oracle.com/technical-resources/articles/java/javadoc-tool.html>.
 6. Apache Maven Project. *Maven – Introduction to the POM* / *Maven Wrapper*. <https://maven.apache.org/guides/introduction/introduction-to-the-pom.html>.
 7. Gamma E., Helm R., Johnson R., Vlissides J. *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley, 1994（命令模式、策略与组合复用思想）.
+8. Oracle. *Creating a GUI With Swing — The Java Tutorials* [EB/OL]. <https://docs.oracle.com/javase/tutorial/uiswing/>.

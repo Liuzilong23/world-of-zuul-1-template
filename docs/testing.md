@@ -2,26 +2,31 @@
 
 ## 1. 测试策略
 
-采用 JUnit 5 编写自动化测试，分为实体 / 值对象单元测试和带真实命令流程的集成测试两层。
+采用 JUnit 5 编写自动化测试，覆盖领域规则、控制台命令流程和图形界面控制器；另对真实 Swing 界面进行有窗口的冒烟验收。
 
-- **单元测试**：直接构造 `Item`、`Room`、`Player`、`Command`、`CommandWords`、`Parser`，验证正常路径、边界值和异常输入。
-- **集成测试**：通过包级构造器向 `Game` 注入脚本化 `Scanner`、内存 `PrintStream` 和固定种子的 `Random`，执行真实的 `processCommand()` / `play()` 流程，并检查输出文本、玩家状态、房间状态和随机放置结果。
-- **手工验收**：通过 Maven 编译项目后以真实 `Main` 入口运行交互脚本，确认控制台体验与自动测试一致。
+- **实体 / 值对象单元测试**：直接构造 `Item`、`Room`、`Player`、`Command`、`CommandWords`、`Parser`，验证正常路径、边界值和异常输入。
+- **游戏流程集成测试**：向 `Game` 注入脚本化 `Scanner`、内存 `PrintStream` 和固定种子 `Random`，驱动真实的 `processCommand()` / `play()`，检查输出文本、玩家状态、房间状态和随机放置结果。
+- **图形界面控制器测试**：`GameSession` 不创建窗口，测试向它逐行提交文本，断言返回的显示文本、玩家状态、结束标志、非法输入处理和多会话独立性。
+- **图形界面冒烟 / 交互验收**：执行可执行 jar 确认 Swing 窗口启动并响应；另通过实际 Swing 组件的事件线程点击按钮，观察地图高亮、侧栏库存、容量进度条和活动记录同步变化。
+- **控制台手工验收**：从真实 `Main` 入口输入脚本，确认终端交互与自动测试一致。
 
-测试不读取控制台、不写在线仓库、不访问网络业务服务；运行结果可重复。
+测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项。
 
 ## 2. 环境与命令
 
-- 日期：2026-12-25
+- 日期：2026-12-25（GUI 迭代于下午进行）
 - 操作系统：Windows
 - Java：Eclipse Temurin 21.0.13.1 LTS（Maven 编译 release 目标为 17）
 - 构建：Maven 3.9.16；仓库自带 Maven Wrapper 3.4.0
 - 测试框架：JUnit Jupiter 5.11.4、Maven Surefire 3.5.2
+- GUI：Java 内置 Swing / AWT，无额外第三方依赖；Nimbus 外观
 
 在项目根目录执行：
 
 ```powershell
-.\mvnw.cmd clean test
+.\mvnw.cmd clean verify
+# 生成并启动可执行 GUI jar
+java -jar target\world-of-zuul-1.0.0.jar
 ```
 
 ## 3. 用例设计概览
@@ -30,31 +35,47 @@
 |---|---:|---|
 | `CommandTest` | 3 | 命名命令与可选参数、未知命令、无参数判断 |
 | `CommandWordsTest` | 4 | 九个合法命令、非法 / 空值、不可变列表、帮助输出 |
-| `ParserTest` | 6 | 大小写与空白规范化、多余单词忽略、未知 / 空行 / EOF、注入输出 |
+| `ParserTest` | 8 | 大小写与空白规范化、多余单词、未知 / 空行 / EOF、注入输出；GUI 调用的 `parseLine` 无提示解析及 null 拒绝 |
 | `ItemTest` | 3 | 字段规范化、名称与描述校验、重量边界与非法浮点值 |
-| `RoomTest` | 6 | 大小写不敏感出口、任意数量与同名物件、重量合计、查找与移出、完整描述、非法参数 |
+| `RoomTest` | 7 | 大小写不敏感出口、任意数量与同名物件、重量合计、查找与移出、完整描述、非法参数；有序只读出口方向供 GUI 使用 |
 | `PlayerTest` | 8 | 初始状态、构造校验、负重上限、浮点边界、查找丢弃、全部丢弃、扩容、位置历史回退 |
-| `GameTest` | 16 | 原命令回归、九个处理器输出、移动与多级回退、查看、房间 / 库存报告、拾取及超重、丢弃及全部丢弃、吃饼干与永久扩容、随机位置可注入、未知命令与退出 |
-| **合计** | **46** | 覆盖新增功能的主要正常、边界和失败路径 |
+| `GameTest` | 16 | 原命令回归、九个处理器输出、移动与多级回退、查看、房间 / 库存报告、拾取及超重、丢弃、魔法饼干、随机位置可注入、未知命令与退出 |
+| `GameSessionTest` | 8 | 图形界面控制器的初始房间显示、命令规范化、错误文本与状态不变、拾取/丢弃/扩容/结束、结束后忽略输入、会话独立性、随机源注入 |
+| **合计** | **57** | 覆盖原功能、三项扩充、重构及 GUI 控制层的主要正常、边界和失败路径 |
 
-各测试类位于项目根 `test/cn/edu/whut/sept/zuul/`，测试方法与生产类方法同名分层，便于按功能追踪。
+测试类位于项目根 `test/cn/edu/whut/sept/zuul/`。`GameSessionTest` 与生产类同包，可把受控 `Random` 注入包级构造器，并直接观察 `Player` 状态，但不创建任何 Swing 窗口。
 
-## 4. 首次执行：发现测试预期错误
+## 4. 缺陷与测试预期修正记录
 
-首次运行 `mvn test`：共执行 46 项，**45 项通过、1 项失败**。
+### 4.1 第一轮：控制台实现
+
+首次运行 `mvn test`：共 46 项，**45 项通过、1 项失败**。
 
 失败用例：`GameTest.takeRejectsOverweightAndKeepsBothLocationsConsistent`。
 
-- 原测试先让玩家携带 `map`（0.5 kg）再携带 `laptop`（4.5 kg），此时背包已达到 5.0 kg，剩余容量实际是 **0.0 kg**。
-- 测试却错误地期待提示中的剩余容量为 0.5 kg。生产代码的容量计算与拒绝超重行为均正确。
-- 修正方式：该用例改为不先拿 `map`，只携带 `laptop`（4.5 kg）后尝试拿 `battery`（1.0 kg），此时剩余 0.5 kg、预计超重 0.5 kg，与提示一致；同时保留原库存、重量和物件位置一致性断言。
+- 原测试先让玩家携带 `map`（0.5 kg）再携带 `laptop`（4.5 kg），此时背包已达 5.0 kg，剩余容量实际是 **0.0 kg**。
+- 测试却错误地期待提示中的剩余容量为 0.5 kg。生产代码的容量计算与拒绝超重行为正确。
+- 修正：该用例改为只携带 `laptop`（4.5 kg）后尝试拿 `battery`（1.0 kg），剩余 0.5 kg、预计超重 0.5 kg，与提示一致；保留库存、重量和物件位置一致性断言。重跑 46/46 通过。
 
-这次失败属于**测试预期计算错误**，不是生产缺陷；失败日志和修正依据保留在此，避免把首次失败记录为“从未出错”。
+这是**测试预期计算错误**，不是生产缺陷。
+
+### 4.2 第二轮：增加图形界面
+
+首次加入 GUI 测试运行 `mvnw.cmd clean test`：共 57 项，**56 项通过、1 项失败**。
+
+失败用例：`GameSessionTest.honorsInjectedRandomSourceForMagicCookie`。
+
+- 测试把魔法饼干放到第 5 个房间 `office`，却在新会话仍在 `outside` 时直接执行 `take cookie` 并期待成功；是测试的前置位置遗漏，不是拾取规则错误。
+- 修正：对 `fixedLast` 会话只断言饼干确实位于 `office`、`outside` 没有饼干；另用种子 0 时饼干位于起始房间 `outside` 的 `defaultSeed` 会话，先 `take cookie` 再断言成功和库存 1 件。重跑 57/57 通过。
+
+### 4.3 UI 布局调整记录
+
+初次自渲染发现侧栏被 JViewport 按过长文本撑宽，导致出口按钮右侧和“Go West”下缘被裁剪。调整：显式约束侧栏首选宽度；出口改为纵向满宽布局；列表按钮统一 42 像素高度并按实际首选高度计算容器尺寸；位置富文本宽度改为 290 像素。重新自渲染及检查组件边界后，所有侧栏按钮位于可视区域内且不再重叠。
 
 ## 5. 最终自动测试结果
 
 ```text
-Tests run: 46, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 57, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -62,18 +83,21 @@ BUILD SUCCESS
 |---|---:|---:|---:|
 | CommandTest | 3 | 3 | 0 |
 | CommandWordsTest | 4 | 4 | 0 |
-| GameTest | 16 | 16 | 0 |
+| ParserTest | 8 | 8 | 0 |
 | ItemTest | 3 | 3 | 0 |
-| ParserTest | 6 | 6 | 0 |
+| RoomTest | 7 | 7 | 0 |
 | PlayerTest | 8 | 8 | 0 |
-| RoomTest | 6 | 6 | 0 |
-| **合计** | **46** | **46** | **0** |
+| GameTest | 16 | 16 | 0 |
+| GameSessionTest | 8 | 8 | 0 |
+| **合计** | **57** | **57** | **0** |
 
-执行入口包含 Maven Wrapper；除自动化测试外，构建还成功将源码按 Java 17 目标编译。
+执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译 14 个生产源文件、8 个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 为 `cn.edu.whut.sept.zuul.GuiMain`，默认启动图形界面；原 `Main` 仍为控制台入口。
 
 ## 6. 手工验收记录
 
-通过真实 `Main` 入口输入以下脚本：
+### 6.1 控制台版本（第一轮）
+
+通过真实 `Main` 入口输入：
 
 ```text
 help
@@ -89,19 +113,26 @@ items
 quit
 ```
 
-观察结果：
+观察结果：欢迎与起始 `outside` 物件正确；help 列出九命令；`go east`、`take notebook`、`back`、`drop notebook`、`go south`、`take laptop`、`items` 的房间与库存总重同步正确；输入 quit 后退出码 0。该次随机运行中魔法饼干出现在报告厅，说明随机放置真实生效；自动测试另用固定种子和可注入随机源验证数量与位置可重复。
 
-1. 欢迎信息及起始房间 `outside` 的位置、出口、`map` 的重量正确显示。
-2. `help` 列出全部九个命令；`look` 单独重显当前位置与物件。
-3. `go east` 进入报告厅；`take notebook` 后报告厅剩余物件和背包中 `notebook` 同时正确显示；`items` 给出房间总重与库存总重。
-4. `back` 返回 `outside`；`drop notebook` 将笔记本放回当前房间，库存恢复为空。
-5. 从 `outside` 执行 `go south` 到达实验室，`take laptop` 成功，背包总重 4.500 kg、剩余容量 0.5 kg。
-6. 输入 `quit` 后程序正常输出告别语并以退出码 0 结束。
+### 6.2 Swing 图形界面（第二轮）
 
-随机种子未固定的这一次手工运行中，魔法饼干出现在报告厅，说明随机放置真实生效；自动测试另用固定种子和可注入随机源验证其位置分布与数量确定性。
+构建并执行 `java -jar target\world-of-zuul-1.0.0.jar` 后出现标题为 `World of Zuul — Campus Adventure` 的独立窗口，进程响应正常，无控制台交互窗口。界面截图：
+
+- 初始界面：[`docs/images/gui-initial.png`](images/gui-initial.png)
+- 操作后的界面：[`docs/images/gui-playing.png`](images/gui-playing.png)
+
+在真实 Swing 组件树中通过 EDT 依次触发 `Take map`、`Go South`、`Take laptop`、`Items`：
+
+1. 当前位置文本从 outside 变为 `in a computing lab`；地图上高亮从 OUTSIDE 移到 COMPUTING LAB，出边标签变为 `north`、`east`，其余连线变暗。
+2. 左侧出现的出口按钮从 Go East / Go South / Go West 更新为 Go North / Go East；当前房间物件列表显示可拾取的 laptop 与 battery；拾取后剩余 Take battery，背包中出现 Drop map / Drop laptop 和 Drop Everything。
+3. 执行 Items 后活动记录显示房间总重 1.0 kg、背包总重 5.0 kg、容量上限 5.0 kg、剩余 0.0 kg；容量进度条达到 100%，Eat Cookie 在背包没有饼干时为禁用，Back 在访问历史非空时为可用。
+4. 界面日志为真实 `GameSession` 返回文本，操作按钮与命令输入框最终复用同一管线；没有出现丢字、越界或控件重叠。
+
+自动测试不启动真实 JFrame，原因是无桌面 CI 环境无法创建窗口；Swing 控制层由 `GameSessionTest` 覆盖，窗口装配、样式与实际事件接线由上述 Windows GUI 冒烟验收覆盖。
 
 ## 7. 未纳入自动化测试的范围
 
-- 未做压力测试、性能基准测试或图形界面测试：本任务为基本控制台实现，没有相关验收要求。
-- 未在每个操作系统上实际运行：仅验证当前 Windows 环境；Maven 编译目标为 Java 17 字节码，POSIX 启动脚本 `mvnw` 未在本机执行。
-- 没有覆盖率工具计量；使用需求到测试用例的可追溯矩阵和关键边界断言衡量覆盖，不声称达到某个未经测量的覆盖率百分比。
+- 未做压力测试或性能基准；没有覆盖率工具计量，使用需求到测试用例的可追溯和边界断言衡量覆盖，不宣称未经测量的覆盖率百分比。
+- GUI 自渲染验收只在当前 Windows + Temurin JDK 21 + Nimbus 环境进行，未在 Linux/macOS 桌面验证不同字体与 L&F；Nimbus 缺失时代码保留平台默认外观。
+- 未实现 README 其他可选方向（网络多人、数据库持久化）；目前包含原控制台界面、三项核心功能扩充与新增的第四项可选图形界面。
