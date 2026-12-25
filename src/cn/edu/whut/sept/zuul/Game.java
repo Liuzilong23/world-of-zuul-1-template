@@ -3,7 +3,6 @@ package cn.edu.whut.sept.zuul;
 import java.io.PrintStream;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -51,12 +50,15 @@ public class Game
     /** 命令词到处理函数的注册表；保持插入顺序便于调试。 */
     private final Map<String, CommandHandler> commandHandlers;
 
+    /** 当前游戏实例使用的界面语言。 */
+    private final GameText text;
+
     /**
      * 创建使用标准输入输出和普通随机源的默认游戏。
      */
     public Game()
     {
-        this(new Scanner(System.in), System.out, new Random());
+        this(new Scanner(System.in), System.out, new Random(), GameText.ENGLISH);
     }
 
     /**
@@ -69,14 +71,28 @@ public class Game
      */
     Game(Scanner input, PrintStream output, Random random)
     {
+        this(input, output, random, GameText.ENGLISH);
+    }
+
+    /**
+     * 创建使用指定输入、输出、随机源和界面语言的完整游戏。
+     *
+     * @param input 提供命令文本的扫描器，不能为 {@code null}
+     * @param output 接收全部游戏输出的打印流，不能为 {@code null}
+     * @param random 决定魔法饼干初始房间的随机源，不能为 {@code null}
+     * @param text 提示、房间与物品文本的语言，不能为 {@code null}
+     * @throws NullPointerException 当任一参数为 {@code null} 时抛出
+     */
+    Game(Scanner input, PrintStream output, Random random, GameText text)
+    {
         Objects.requireNonNull(input, "input must not be null");
         this.out = Objects.requireNonNull(output, "output must not be null");
         Objects.requireNonNull(random, "random must not be null");
+        this.text = Objects.requireNonNull(text, "text must not be null");
 
         this.rooms = createRooms(random);
-        Room startRoom = findRoomByDescription("outside the main entrance");
-        this.player = new Player("Explorer", startRoom, INITIAL_CARRY_CAPACITY);
-        this.parser = new Parser(input, out);
+        this.player = new Player(text.playerName(), rooms.get(0), INITIAL_CARRY_CAPACITY);
+        this.parser = new Parser(input, out, text);
         this.commandHandlers = new LinkedHashMap<>();
         registerCommandHandlers();
     }
@@ -89,11 +105,11 @@ public class Game
      */
     private List<Room> createRooms(Random random)
     {
-        Room outside = new Room("outside the main entrance of the university");
-        Room theater = new Room("in a lecture theater");
-        Room pub = new Room("in the campus pub");
-        Room lab = new Room("in a computing lab");
-        Room office = new Room("in the computing admin office");
+        Room outside = new Room(text.roomDescription("outside"), text);
+        Room theater = new Room(text.roomDescription("theater"), text);
+        Room pub = new Room(text.roomDescription("pub"), text);
+        Room lab = new Room(text.roomDescription("lab"), text);
+        Room office = new Room(text.roomDescription("office"), text);
 
         // 保持原模板的房间拓扑：outside 连接 theater、pub、lab，lab 连接 office。
         outside.setExit("east", theater);
@@ -106,40 +122,21 @@ public class Game
         office.setExit("west", lab);
 
         // 每个房间可存放任意数量物件；总重和组合用于展示、拾取与超重场景。
-        outside.addItem(new Item("map", "a worn campus map", 0.5));
-        theater.addItem(new Item("notebook", "a lined notebook for lecture notes", 1.0));
-        pub.addItem(new Item("sandwich", "a cheese sandwich", 0.3));
-        lab.addItem(new Item("laptop", "a lab laptop", 4.5));
-        lab.addItem(new Item("battery", "a spare laptop battery", 1.0));
-        office.addItem(new Item("printer", "a compact office printer", 7.0));
+        outside.addItem(new Item(text.itemName("map"), text.itemDescription("map"), 0.5));
+        theater.addItem(new Item(text.itemName("notebook"), text.itemDescription("notebook"), 1.0));
+        pub.addItem(new Item(text.itemName("sandwich"), text.itemDescription("sandwich"), 0.3));
+        lab.addItem(new Item(text.itemName("laptop"), text.itemDescription("laptop"), 4.5));
+        lab.addItem(new Item(text.itemName("battery"), text.itemDescription("battery"), 1.0));
+        office.addItem(new Item(text.itemName("printer"), text.itemDescription("printer"), 7.0));
 
         List<Room> createdRooms = List.of(outside, theater, pub, lab, office);
         // 每次新游戏从 5 个房间中等概率选一个位置放入唯一的魔法饼干。
         int cookieRoomIndex = random.nextInt(createdRooms.size());
         createdRooms.get(cookieRoomIndex).addItem(new Item(
-                MAGIC_COOKIE_NAME,
-                "a magic cookie that permanently increases carrying capacity",
+                text.magicCookieName(),
+                text.itemDescription("cookie"),
                 0.2));
         return createdRooms;
-    }
-
-    /**
-     * 根据描述前缀查找刚创建的房间，避免在构造器外暴露内部索引。
-     *
-     * @param descriptionPrefix 房间描述的前缀
-     * @return 第一个匹配的房间
-     * @throws IllegalStateException 当预设房间缺失时抛出，表示初始化不变量被破坏
-     */
-    private Room findRoomByDescription(String descriptionPrefix)
-    {
-        for(Room room : rooms)
-        {
-            if(room.getShortDescription().startsWith(descriptionPrefix))
-            {
-                return room;
-            }
-        }
-        throw new IllegalStateException("Required room was not initialized: " + descriptionPrefix);
     }
 
     /**
@@ -174,7 +171,7 @@ public class Game
             Command command = parser.getCommand();
             finished = processCommand(command);
         }
-        out.println("Thank you for playing.  Good bye.");
+        out.println(text.farewell());
     }
 
     /**
@@ -183,9 +180,9 @@ public class Game
     private void printWelcome()
     {
         out.println();
-        out.println("Welcome to the World of Zuul!");
-        out.println("World of Zuul is a new, incredibly boring adventure game.");
-        out.println("Type 'help' if you need help.");
+        out.println(text.welcomeTitle());
+        out.println(text.welcomeSubtitle());
+        out.println(text.welcomeHint());
         out.println();
         out.println(player.getCurrentRoom().getLongDescription());
     }
@@ -203,7 +200,7 @@ public class Game
     {
         if(command == null || command.isUnknown())
         {
-            out.println("I don't know what you mean...");
+            out.println(text.unknownCommand());
             return false;
         }
 
@@ -211,7 +208,7 @@ public class Game
         if(handler == null)
         {
             // 正常解析流程不会进入此分支；保留以保护直接构造 Command 的调用者。
-            out.println("I don't know what you mean...");
+            out.println(text.unknownCommand());
             return false;
         }
         return handler.execute(command);
@@ -225,10 +222,9 @@ public class Game
      */
     private boolean handleHelp(Command command)
     {
-        out.println("You are lost. You are alone. You wander");
-        out.println("around at the university.");
+        out.println(text.helpStory());
         out.println();
-        out.println("Your command words are:");
+        out.println(text.helpCommandsHeading());
         parser.showCommands();
         return false;
     }
@@ -243,7 +239,7 @@ public class Game
     {
         if(!command.hasSecondWord())
         {
-            out.println("Go where?");
+            out.println(text.goWhere());
             return false;
         }
 
@@ -251,7 +247,7 @@ public class Game
         Room nextRoom = player.getCurrentRoom().getExit(direction);
         if(nextRoom == null)
         {
-            out.println("There is no door!");
+            out.println(text.noDoor());
             return false;
         }
 
@@ -271,7 +267,7 @@ public class Game
     {
         if(command.hasSecondWord())
         {
-            out.println("Quit what?");
+            out.println(text.quitWhat());
             return false;
         }
         return true;
@@ -299,7 +295,7 @@ public class Game
     {
         if(!player.canGoBack())
         {
-            out.println("You are at the start of your journey. You cannot go back.");
+            out.println(text.noBack());
             return false;
         }
 
@@ -321,7 +317,7 @@ public class Game
     {
         if(!command.hasSecondWord())
         {
-            out.println("Take what?");
+            out.println(text.takeWhat());
             return false;
         }
 
@@ -330,23 +326,21 @@ public class Game
         Optional<Item> found = currentRoom.findItem(itemName);
         if(found.isEmpty())
         {
-            out.println("There is no " + itemName + " here.");
+            out.println(text.noSuchItem(itemName));
             return false;
         }
 
         Item item = found.get();
         if(!player.canCarry(item))
         {
-            out.printf(Locale.ROOT,
-                    "You cannot carry the %s. It weighs %.1f kg, but only %.1f kg of capacity remains.%n",
-                    item.getName(), item.getWeight(), player.getRemainingCapacity());
+            out.println(text.cannotCarry(item.getName(), item.getWeight(), player.getRemainingCapacity()));
             return false;
         }
 
         // 只有玩家成功收下物件后才从房间移出，保证两个位置的状态一致。
         player.takeItem(item);
         currentRoom.removeItem(item.getName());
-        out.println("You take the " + item.getName() + ".");
+        out.println(text.takeSuccess(item.getName()));
         return false;
     }
 
@@ -360,7 +354,7 @@ public class Game
     {
         if(!command.hasSecondWord())
         {
-            out.println("Drop what?");
+            out.println(text.dropWhat());
             return false;
         }
 
@@ -371,25 +365,25 @@ public class Game
             List<Item> droppedItems = player.dropAllItems();
             if(droppedItems.isEmpty())
             {
-                out.println("You are not carrying anything.");
+                out.println(text.notCarryingAnything());
                 return false;
             }
             for(Item item : droppedItems)
             {
                 currentRoom.addItem(item);
             }
-            out.println("You drop all your items.");
+            out.println(text.dropAllSuccess());
             return false;
         }
 
         Item dropped = player.dropItem(itemName);
         if(dropped == null)
         {
-            out.println("You are not carrying a " + itemName + ".");
+            out.println(text.notCarrying(itemName));
             return false;
         }
         currentRoom.addItem(dropped);
-        out.println("You drop the " + dropped.getName() + ".");
+        out.println(text.dropSuccess(dropped.getName()));
         return false;
     }
 
@@ -403,16 +397,16 @@ public class Game
     {
         Room currentRoom = player.getCurrentRoom();
 
-        out.println("Items in the current room:");
+        out.println(text.itemsRoomHeading());
         printItems(currentRoom.getItems());
-        out.printf(Locale.ROOT, "Room total weight: %.1f kg%n", currentRoom.getTotalWeight());
+        out.println(text.roomTotalWeight(currentRoom.getTotalWeight()));
 
         out.println();
-        out.println("Items you are carrying:");
+        out.println(text.itemsInventoryHeading());
         printItems(player.getInventory());
-        out.printf(Locale.ROOT, "Inventory total weight: %.1f kg%n", player.getInventoryWeight());
-        out.printf(Locale.ROOT, "Carrying capacity: %.1f kg%n", player.getCarryingCapacity());
-        out.printf(Locale.ROOT, "Remaining capacity: %.1f kg%n", player.getRemainingCapacity());
+        out.println(text.inventoryTotalWeight(player.getInventoryWeight()));
+        out.println(text.carryingCapacity(player.getCarryingCapacity()));
+        out.println(text.remainingCapacity(player.getRemainingCapacity()));
         return false;
     }
 
@@ -425,7 +419,7 @@ public class Game
     {
         if(items.isEmpty())
         {
-            out.println("  (none)");
+            out.println(text.noneInList());
             return;
         }
         for(Item item : items)
@@ -444,29 +438,28 @@ public class Game
     {
         if(!command.hasSecondWord())
         {
-            out.println("Eat what?");
+            out.println(text.eatWhat());
             return false;
         }
 
         String foodName = command.getSecondWord();
-        if(!MAGIC_COOKIE_NAME.equalsIgnoreCase(foodName))
+        if(!text.isMagicCookieName(foodName))
         {
-            out.println("You can only eat the magic cookie.");
+            out.println(text.onlyMagicCookie());
             return false;
         }
 
-        if(player.findItem(MAGIC_COOKIE_NAME).isEmpty())
+        String cookieName = text.magicCookieName();
+        if(player.findItem(cookieName).isEmpty())
         {
-            out.println("You do not have a magic cookie.");
+            out.println(text.noMagicCookie());
             return false;
         }
 
         // 先从库存移除饼干，再增加容量，避免同一个饼干被重复食用。
-        player.dropItem(MAGIC_COOKIE_NAME);
+        player.dropItem(cookieName);
         double newCapacity = player.increaseCarryingCapacity(MAGIC_COOKIE_BONUS);
-        out.printf(Locale.ROOT,
-                "You eat the magic cookie. Your carrying capacity is now %.1f kg.%n",
-                newCapacity);
+        out.println(text.eatCookieSuccess(newCapacity));
         return false;
     }
 

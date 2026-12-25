@@ -33,6 +33,9 @@ public class Room
     /** 当前位于房间内的物件，允许重复添加同类物件。 */
     private final List<Item> items;
 
+    /** 当前房间使用的界面语言，用于生成位置、出口和物品标题。 */
+    private final GameText text;
+
     /**
      * 创建一个没有出口、没有物件的房间。
      *
@@ -41,10 +44,24 @@ public class Room
      */
     public Room(String description)
     {
+        this(description, GameText.ENGLISH);
+    }
+
+    /**
+     * 创建使用指定语言的房间。
+     *
+     * @param description 非空房间描述
+     * @param text 输出文本语言，不能为 {@code null}
+     * @throws IllegalArgumentException 当描述为空白字符串时抛出
+     * @throws NullPointerException 当语言对象为 {@code null} 时抛出
+     */
+    public Room(String description, GameText text)
+    {
         if(description == null || description.trim().isEmpty())
         {
             throw new IllegalArgumentException("Room description must not be blank.");
         }
+        this.text = Objects.requireNonNull(text, "text must not be null");
         this.description = description.trim();
         exits = new LinkedHashMap<>();
         items = new ArrayList<>();
@@ -88,7 +105,7 @@ public class Room
      */
     public String getLongDescription()
     {
-        return "You are " + description + ".\n" + getExitString() + "\n" + getItemString();
+        return text.youAre(description) + "\n" + getExitString() + "\n" + getItemString();
     }
 
     /**
@@ -98,11 +115,11 @@ public class Room
      */
     private String getExitString()
     {
-        StringBuilder result = new StringBuilder("Exits:");
+        StringBuilder result = new StringBuilder(text.exitsLabel());
         for(String exit : exits.keySet())
         {
             // 每个方向前保留一个空格，与原样例输出格式一致。
-            result.append(' ').append(exit);
+            result.append(' ').append(text.directionName(exit));
         }
         return result.toString();
     }
@@ -116,9 +133,9 @@ public class Room
     {
         if(items.isEmpty())
         {
-            return "Items: none";
+            return text.noItems();
         }
-        StringBuilder result = new StringBuilder("Items:");
+        StringBuilder result = new StringBuilder(text.itemsLabel());
         for(Item item : items)
         {
             result.append("\n  ").append(item);

@@ -32,6 +32,9 @@ public final class GameSession
     /** 写入内存缓冲区的 UTF-8 打印流，同时传给 Game。 */
     private final PrintStream output;
 
+    /** 本会话使用的提示、房间与物品语言。 */
+    private final GameText text;
+
     /** 当前会话是否已经执行了无参数的 quit。 */
     private boolean finished;
 
@@ -40,7 +43,17 @@ public final class GameSession
      */
     public GameSession()
     {
-        this(new Random());
+        this(new Random(), GameText.ENGLISH);
+    }
+
+    /**
+     * 使用独立随机源和指定语言创建新会话。
+     *
+     * @param text 提示、房间、物品文本及命令别名语言，不能为 {@code null}
+     */
+    public GameSession(GameText text)
+    {
+        this(new Random(), text);
     }
 
     /**
@@ -51,12 +64,25 @@ public final class GameSession
      */
     GameSession(Random random)
     {
+        this(random, GameText.ENGLISH);
+    }
+
+    /**
+     * 使用指定随机源和语言创建一局可重复测试的会话。
+     *
+     * @param random 决定魔法饼干初始房间的随机源，不能为 {@code null}
+     * @param text 提示、物品文本及命令别名语言，不能为 {@code null}
+     * @throws NullPointerException 当任一参数为 {@code null} 时抛出
+     */
+    GameSession(Random random, GameText text)
+    {
         Objects.requireNonNull(random, "random must not be null");
+        this.text = Objects.requireNonNull(text, "text must not be null");
         outputBytes = new ByteArrayOutputStream();
         output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8);
         // 图形界面不调用 Scanner；传入空的脚本化输入即可满足 Game 的依赖。
-        game = new Game(new Scanner(""), output, random);
-        parser = new Parser(new Scanner(""), output);
+        game = new Game(new Scanner(""), output, random, this.text);
+        parser = new Parser(new Scanner(""), output, this.text);
     }
 
     /**
@@ -92,7 +118,7 @@ public final class GameSession
             {
                 result += "\n";
             }
-            result += "Thank you for playing.  Good bye.\n";
+            result += text.farewell() + "\n";
         }
         return result;
     }
@@ -115,6 +141,16 @@ public final class GameSession
     public Player getPlayer()
     {
         return game.getPlayer();
+    }
+
+    /**
+     * 返回本会话使用的语言资源，供界面查询本地化物品名称和命令显示。
+     *
+     * @return 语言对象
+     */
+    public GameText getText()
+    {
+        return text;
     }
 
     /**

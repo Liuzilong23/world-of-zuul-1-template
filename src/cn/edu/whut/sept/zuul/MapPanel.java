@@ -14,7 +14,6 @@ import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import javax.swing.JPanel;
@@ -64,6 +63,9 @@ public final class MapPanel extends JPanel
     /** 创建地图时按顺序保存的房间列表。 */
     private final transient List<Room> rooms;
 
+    /** 地图标题、房间标签和方向名称使用的语言。 */
+    private final transient GameText text;
+
     /** 每个房间节点中心相对于面板的归一化坐标。 */
     private final transient Map<Room, Point2D.Double> positions;
 
@@ -78,7 +80,20 @@ public final class MapPanel extends JPanel
      */
     public MapPanel(List<Room> rooms)
     {
+        this(rooms, GameText.CHINESE);
+    }
+
+    /**
+     * 根据房间列表和语言资源构建地图。
+     *
+     * @param rooms 按游戏创建顺序排列的 5 个房间
+     * @param text 地图标签和方向名称使用的语言，不能为 {@code null}
+     * @throws NullPointerException 当参数为 {@code null} 时抛出
+     */
+    public MapPanel(List<Room> rooms, GameText text)
+    {
         this.rooms = List.copyOf(Objects.requireNonNull(rooms, "rooms must not be null"));
+        this.text = Objects.requireNonNull(text, "text must not be null");
         this.positions = new HashMap<>();
         double[][] layout = {
                 {0.50, 0.52},
@@ -95,9 +110,9 @@ public final class MapPanel extends JPanel
         setPreferredSize(new Dimension(760, 310));
         setMinimumSize(new Dimension(520, 260));
         setOpaque(true);
-        getAccessibleContext().setAccessibleName("Campus map");
+        getAccessibleContext().setAccessibleName("校园地图");
         getAccessibleContext().setAccessibleDescription(
-                "A visual map of five campus rooms. The current room and available exits are highlighted.");
+                "五个校园房间的示意图，当前所在房间与可走出口以高亮显示。");
     }
 
     /**
@@ -167,9 +182,9 @@ public final class MapPanel extends JPanel
      */
     private void drawHeading(Graphics2D g2)
     {
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        g2.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 12));
         g2.setColor(MUTED_TEXT);
-        g2.drawString("C A M P U S   M A P", 22, 25);
+        g2.drawString(text.mapHeading(), 22, 25);
     }
 
     /**
@@ -256,8 +271,8 @@ public final class MapPanel extends JPanel
     private void drawDirectionLabel(Graphics2D g2, String direction,
                                     Point2D.Double start, Point2D.Double end)
     {
-        String label = direction.toLowerCase(Locale.ROOT);
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        String label = text.directionName(direction);
+        g2.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 11));
         FontMetrics metrics = g2.getFontMetrics();
         int textWidth = metrics.stringWidth(label);
         double midX = (start.x + end.x) / 2.0;
@@ -294,7 +309,7 @@ public final class MapPanel extends JPanel
         g2.draw(box);
 
         String label = roomLabel(room);
-        Font titleFont = new Font("Segoe UI", Font.BOLD, active ? 14 : 13);
+        Font titleFont = new Font("Microsoft YaHei UI", Font.BOLD, active ? 15 : 13);
         g2.setFont(titleFont);
         FontMetrics titleMetrics = g2.getFontMetrics();
         float textX = (float) (box.getCenterX() - titleMetrics.stringWidth(label) / 2.0);
@@ -311,8 +326,8 @@ public final class MapPanel extends JPanel
         g2.drawString(label, textX, titleY);
         if(active)
         {
-            String subtitle = "YOU ARE HERE";
-            g2.setFont(new Font("Segoe UI", Font.BOLD, 9));
+            String subtitle = text.youAreHere();
+            g2.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 9));
             FontMetrics subMetrics = g2.getFontMetrics();
             g2.setColor(new Color(113, 63, 18));
             g2.drawString(subtitle,
@@ -333,35 +348,13 @@ public final class MapPanel extends JPanel
     }
 
     /**
-     * 将房间描述转换为地图节点上的简短大写标签。
+     * 按房间在创建顺序中的索引取得地图标签，使本地化文本与固定地图布局解耦。
      *
      * @param room 要标注的房间
-     * @return 简短显示名称
+     * @return 当前语言的简短显示名称
      */
     private String roomLabel(Room room)
     {
-        String description = room.getShortDescription().toLowerCase(Locale.ROOT);
-        if(description.contains("outside the main entrance"))
-        {
-            return "OUTSIDE";
-        }
-        if(description.contains("lecture theater"))
-        {
-            return "THEATER";
-        }
-        if(description.contains("campus pub"))
-        {
-            return "CAMPUS PUB";
-        }
-        if(description.contains("computing lab"))
-        {
-            return "COMPUTING LAB";
-        }
-        if(description.contains("computing admin office"))
-        {
-            return "ADMIN OFFICE";
-        }
-        String fallback = room.getShortDescription().toUpperCase(Locale.ROOT);
-        return fallback.length() > 18 ? fallback.substring(0, 18) : fallback;
+        return text.mapLabel(rooms.indexOf(room));
     }
 }

@@ -26,6 +26,9 @@ public class Parser
     /** 输入提示符写入的输出流；默认使用标准输出。 */
     private final PrintStream output;
 
+    /** 指令和帮助输出使用的语言。 */
+    private final GameText text;
+
     /**
      * 创建连接到标准输入、标准输出和默认命令词表的解析器。
      */
@@ -43,9 +46,23 @@ public class Parser
      */
     public Parser(Scanner reader, PrintStream output)
     {
+        this(reader, output, GameText.ENGLISH);
+    }
+
+    /**
+     * 创建使用指定语言、输入和输出流的解析器。
+     *
+     * @param reader 提供用户输入的扫描器，不能为 {@code null}
+     * @param output 接收输入提示的输出流，不能为 {@code null}
+     * @param text 命令别名与帮助列表语言，不能为 {@code null}
+     * @throws NullPointerException 当任一参数为 {@code null} 时抛出
+     */
+    public Parser(Scanner reader, PrintStream output, GameText text)
+    {
         this.commands = new CommandWords();
         this.reader = Objects.requireNonNull(reader, "reader must not be null");
         this.output = Objects.requireNonNull(output, "output must not be null");
+        this.text = Objects.requireNonNull(text, "text must not be null");
     }
 
     /**
@@ -84,16 +101,35 @@ public class Parser
     {
         Objects.requireNonNull(inputLine, "inputLine must not be null");
         String[] words = inputLine.trim().split("\\s+");
+        String rawWord1 = null;
+        String rawWord2 = null;
         String word1 = null;
         String word2 = null;
 
         // Java 对空字符串调用 split 会得到含一个空串的数组，需要排除。
         if(words.length > 0 && !words[0].isEmpty())
         {
-            word1 = words[0].toLowerCase(Locale.ROOT);
+            rawWord1 = words[0].toLowerCase(Locale.ROOT);
             if(words.length > 1)
             {
-                word2 = words[1].toLowerCase(Locale.ROOT);
+                rawWord2 = words[1].toLowerCase(Locale.ROOT);
+            }
+        }
+        // 中文模式先把“前往/查看/离开”等别名映射到内部规范命令词；英文模式原样返回。
+        word1 = text.canonicalCommand(rawWord1);
+        if(rawWord2 != null)
+        {
+            if("go".equals(word1))
+            {
+                word2 = text.canonicalDirection(rawWord2);
+            }
+            else if("drop".equals(word1))
+            {
+                word2 = text.canonicalDropArgument(rawWord2);
+            }
+            else
+            {
+                word2 = rawWord2;
             }
         }
 
@@ -110,6 +146,6 @@ public class Parser
      */
     public void showCommands()
     {
-        commands.showAll(output);
+        output.print(text.commandList());
     }
 }

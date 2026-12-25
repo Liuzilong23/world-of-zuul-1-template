@@ -66,6 +66,9 @@ public final class ZuulFrame extends JFrame
     /** 界面支持的四个移动方向，按显示顺序排列。 */
     private static final String[] DIRECTIONS = {"north", "east", "south", "west"};
 
+    /** 中文界面的统一字体族；缺少该字体的系统由 Java 自动选择可用回退字体。 */
+    private static final String UI_FONT = "Microsoft YaHei UI";
+
     /** 侧栏动态列表按钮的统一高度（像素），与 Nimbus 按钮首选高度一致。 */
     private static final int LIST_BUTTON_HEIGHT = 42;
 
@@ -125,8 +128,8 @@ public final class ZuulFrame extends JFrame
      */
     public ZuulFrame()
     {
-        super("World of Zuul — Campus Adventure");
-        this.session = new GameSession();
+        super("World of Zuul · 校园探险（汉化版）");
+        this.session = new GameSession(GameText.CHINESE);
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1120, 760));
@@ -138,7 +141,7 @@ public final class ZuulFrame extends JFrame
         setContentPane(root);
 
         // 先创建需要被刷新方法访问的组件，再组装整体布局。
-        mapPanel = new MapPanel(session.getRooms());
+        mapPanel = new MapPanel(session.getRooms(), session.getText());
         logArea = new JTextArea();
         locationLabel = new JLabel();
         capacityBar = new JProgressBar(0, 1000);
@@ -146,13 +149,13 @@ public final class ZuulFrame extends JFrame
         roomItemsPanel = new JPanel();
         inventoryPanel = new JPanel();
         commandField = new JTextField();
-        sendButton = createButton("Run Command", new Color(37, 99, 235), Color.WHITE, true);
-        backButton = createButton("Back", new Color(224, 242, 254), new Color(3, 105, 161), false);
-        eatButton = createButton("Eat Cookie", new Color(254, 243, 199), new Color(146, 64, 14), false);
-        helpButton = createButton("Help", new Color(237, 233, 254), new Color(91, 33, 182), false);
-        lookButton = createButton("Look", new Color(219, 234, 254), new Color(29, 78, 216), false);
-        itemsButton = createButton("Items", new Color(220, 252, 231), new Color(22, 101, 52), false);
-        quitButton = createButton("Quit", new Color(254, 226, 226), new Color(185, 28, 28), false);
+        sendButton = createButton("执行", new Color(37, 99, 235), Color.WHITE, true);
+        backButton = createButton("回退", new Color(224, 242, 254), new Color(3, 105, 161), false);
+        eatButton = createButton("吃魔法饼干", new Color(254, 243, 199), new Color(146, 64, 14), false);
+        helpButton = createButton("帮助", new Color(237, 233, 254), new Color(91, 33, 182), false);
+        lookButton = createButton("查看", new Color(219, 234, 254), new Color(29, 78, 216), false);
+        itemsButton = createButton("物品", new Color(220, 252, 231), new Color(22, 101, 52), false);
+        quitButton = createButton("退出", new Color(254, 226, 226), new Color(185, 28, 28), false);
 
         root.add(createHeader(), BorderLayout.NORTH);
         root.add(createSidebar(), BorderLayout.WEST);
@@ -178,8 +181,8 @@ public final class ZuulFrame extends JFrame
         title.setFont(new Font("Segoe UI", Font.BOLD, 26));
         title.setForeground(Color.WHITE);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel subtitle = new JLabel("Campus Adventure  ·  Graphical Edition");
-        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        JLabel subtitle = new JLabel("校园探险  ·  汉化图形版");
+        subtitle.setFont(new Font(UI_FONT, Font.PLAIN, 14));
         subtitle.setForeground(new Color(148, 163, 184));
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         titles.add(title);
@@ -187,11 +190,11 @@ public final class ZuulFrame extends JFrame
         titles.add(subtitle);
         header.add(titles, BorderLayout.WEST);
 
-        JLabel badge = new JLabel("JAVA SWING");
+        JLabel badge = new JLabel("图形版");
         badge.setOpaque(true);
         badge.setBackground(new Color(37, 99, 235));
         badge.setForeground(Color.WHITE);
-        badge.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        badge.setFont(new Font(UI_FONT, Font.BOLD, 11));
         badge.setBorder(new EmptyBorder(6, 12, 6, 12));
         JPanel badgeHolder = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 12));
         badgeHolder.setOpaque(false);
@@ -214,36 +217,36 @@ public final class ZuulFrame extends JFrame
         // 显式给定首选宽度，使 JViewport 不会按较长按钮的文本宽把整个侧栏撑出可视区域。
         side.setPreferredSize(new Dimension(360, 725));
 
-        side.add(sectionTitle("CURRENT LOCATION"));
-        locationLabel.setFont(new Font("Segoe UI", Font.PLAIN, 17));
+        side.add(sectionTitle("当前位置"));
+        locationLabel.setFont(new Font(UI_FONT, Font.PLAIN, 17));
         locationLabel.setForeground(INK);
         locationLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         side.add(locationLabel);
         side.add(Box.createVerticalStrut(15));
 
-        side.add(sectionTitle("AVAILABLE EXITS"));
+        side.add(sectionTitle("可走出口"));
         exitsPanel.setOpaque(false);
         exitsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         side.add(exitsPanel);
         side.add(Box.createVerticalStrut(15));
 
-        side.add(sectionTitle("ITEMS IN THIS ROOM"));
+        side.add(sectionTitle("房间里的物品"));
         roomItemsPanel.setLayout(new BoxLayout(roomItemsPanel, BoxLayout.Y_AXIS));
         roomItemsPanel.setOpaque(false);
         roomItemsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         side.add(roomItemsPanel);
         side.add(Box.createVerticalStrut(15));
 
-        side.add(sectionTitle("YOUR INVENTORY"));
+        side.add(sectionTitle("你的背包"));
         inventoryPanel.setLayout(new BoxLayout(inventoryPanel, BoxLayout.Y_AXIS));
         inventoryPanel.setOpaque(false);
         inventoryPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         side.add(inventoryPanel);
         side.add(Box.createVerticalStrut(15));
 
-        side.add(sectionTitle("CARRYING CAPACITY"));
+        side.add(sectionTitle("负重"));
         capacityBar.setStringPainted(true);
-        capacityBar.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        capacityBar.setFont(new Font(UI_FONT, Font.BOLD, 12));
         capacityBar.setForeground(new Color(245, 158, 11));
         capacityBar.setBackground(new Color(226, 232, 240));
         capacityBar.setBorderPainted(false);
@@ -290,8 +293,8 @@ public final class ZuulFrame extends JFrame
         toolbar.add(eatButton);
         toolbar.add(helpButton);
         JButton newGameButton = createButton(
-                "New Game", new Color(226, 232, 240), INK, false);
-        newGameButton.setToolTipText("Start a new game with a newly placed magic cookie");
+                "新游戏", new Color(226, 232, 240), INK, false);
+        newGameButton.setToolTipText("开始新一局，魔法饼干会重新随机放置");
         newGameButton.addActionListener(event -> restartGame());
         toolbar.add(newGameButton);
         toolbar.add(quitButton);
@@ -300,7 +303,7 @@ public final class ZuulFrame extends JFrame
         logArea.setEditable(false);
         logArea.setLineWrap(true);
         logArea.setWrapStyleWord(true);
-        logArea.setFont(new Font("Consolas", Font.PLAIN, 13));
+        logArea.setFont(new Font(UI_FONT, Font.PLAIN, 13));
         logArea.setForeground(INK);
         logArea.setBackground(SURFACE);
         logArea.setBorder(new EmptyBorder(12, 14, 12, 14));
@@ -317,8 +320,8 @@ public final class ZuulFrame extends JFrame
         prompt.setFont(new Font("Segoe UI", Font.BOLD, 22));
         prompt.setForeground(new Color(37, 99, 235));
         inputBar.add(prompt, BorderLayout.WEST);
-        commandField.setFont(new Font("Consolas", Font.PLAIN, 14));
-        commandField.setToolTipText("Type any command, for example: go east, take map, drop all, look, items");
+        commandField.setFont(new Font(UI_FONT, Font.PLAIN, 14));
+        commandField.setToolTipText("可直接输入中文命令，例如：前往 东、拾取 地图、丢弃 全部、查看、物品");
         commandField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER, 1, true),
                 new EmptyBorder(7, 9, 7, 9)));
@@ -329,12 +332,12 @@ public final class ZuulFrame extends JFrame
         interaction.add(inputBar, BorderLayout.SOUTH);
         main.add(interaction, BorderLayout.CENTER);
 
-        lookButton.addActionListener(event -> submitCommand("look"));
-        backButton.addActionListener(event -> submitCommand("back"));
-        itemsButton.addActionListener(event -> submitCommand("items"));
-        eatButton.addActionListener(event -> submitCommand("eat cookie"));
-        helpButton.addActionListener(event -> submitCommand("help"));
-        quitButton.addActionListener(event -> submitCommand("quit"));
+        lookButton.addActionListener(event -> submitCommand("查看"));
+        backButton.addActionListener(event -> submitCommand("回退"));
+        itemsButton.addActionListener(event -> submitCommand("物品"));
+        eatButton.addActionListener(event -> submitCommand("吃 魔法饼干"));
+        helpButton.addActionListener(event -> submitCommand("帮助"));
+        quitButton.addActionListener(event -> submitCommand("退出"));
         return main;
     }
 
@@ -347,7 +350,7 @@ public final class ZuulFrame extends JFrame
     private JLabel sectionTitle(String text)
     {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        label.setFont(new Font(UI_FONT, Font.BOLD, 12));
         label.setForeground(new Color(100, 116, 139));
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         label.setBorder(new EmptyBorder(0, 0, 7, 0));
@@ -368,7 +371,7 @@ public final class ZuulFrame extends JFrame
         JButton button = new JButton(text);
         button.setBackground(background);
         button.setForeground(foreground);
-        button.setFont(new Font("Segoe UI", emphasized ? Font.BOLD : Font.PLAIN, 13));
+        button.setFont(new Font(UI_FONT, emphasized ? Font.BOLD : Font.PLAIN, 13));
         button.setFocusPainted(false);
         button.setBorderPainted(false);
         button.setOpaque(true);
@@ -384,10 +387,10 @@ public final class ZuulFrame extends JFrame
     private void greetAndRefresh()
     {
         logArea.setText("");
-        appendLog("Welcome to the World of Zuul!\n"
-                + "Explore with the map, direction buttons and item controls,\n"
-                + "or type a command in the box below.\n");
-        appendLog(session.execute("look"));
+        appendLog("欢迎来到 World of Zuul 校园探险！\n"
+                + "你可以使用地图、方向按钮和物品按钮探索，\n"
+                + "也可以在下方输入中文命令，例如“帮助”“查看”“前往 东”。\n");
+        appendLog(session.execute("查看"));
         refreshUi();
     }
 
@@ -437,8 +440,8 @@ public final class ZuulFrame extends JFrame
         Room currentRoom = player.getCurrentRoom();
         boolean active = !session.isFinished();
 
-        locationLabel.setText("<html><div style='width:290px'>You are <b>"
-                + escapeHtml(currentRoom.getShortDescription()) + "</b>.</div></html>");
+        locationLabel.setText("<html><div style='width:290px'>你位于<b>"
+                + escapeHtml(currentRoom.getShortDescription()) + "</b>。</div></html>");
         mapPanel.setCurrentRoom(currentRoom);
         refreshExits(currentRoom, active);
         refreshRoomItems(currentRoom, active);
@@ -446,7 +449,8 @@ public final class ZuulFrame extends JFrame
         refreshCapacity(player);
 
         backButton.setEnabled(active && player.canGoBack());
-        eatButton.setEnabled(active && player.findItem(Game.MAGIC_COOKIE_NAME).isPresent());
+        eatButton.setEnabled(active
+                && player.findItem(session.getText().magicCookieName()).isPresent());
         itemsButton.setEnabled(active);
         lookButton.setEnabled(active);
         helpButton.setEnabled(active);
@@ -467,7 +471,7 @@ public final class ZuulFrame extends JFrame
         exitsPanel.setLayout(new BoxLayout(exitsPanel, BoxLayout.Y_AXIS));
         if(!active)
         {
-            exitsPanel.add(mutedLabel("Game finished. Start a new game."));
+            exitsPanel.add(mutedLabel("本局已结束，请开始新游戏。"));
             exitsPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
             exitsPanel.setPreferredSize(new Dimension(300, 30));
             exitsPanel.revalidate();
@@ -486,13 +490,13 @@ public final class ZuulFrame extends JFrame
         for(String direction : directions)
         {
             Room target = room.getExit(direction);
-            String label = "Go " + direction.substring(0, 1).toUpperCase(Locale.ROOT)
-                    + direction.substring(1) + "  →";
+            String directionName = session.getText().directionName(direction);
+            String label = "向" + directionName + "走  →";
             JButton directionButton = createButton(label, NAVY, Color.WHITE, false);
             directionButton.setAlignmentX(Component.LEFT_ALIGNMENT);
             directionButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, LIST_BUTTON_HEIGHT));
-            directionButton.setToolTipText("Move " + direction + " to " + target.getShortDescription());
-            directionButton.addActionListener(event -> submitCommand("go " + direction));
+            directionButton.setToolTipText("向" + directionName + "走，前往" + target.getShortDescription());
+            directionButton.addActionListener(event -> submitCommand("前往 " + directionName));
             exitsPanel.add(directionButton);
             if(++count < directions.size())
             {
@@ -518,7 +522,7 @@ public final class ZuulFrame extends JFrame
         roomItemsPanel.removeAll();
         if(!active || room.getItems().isEmpty())
         {
-            roomItemsPanel.add(mutedLabel(active ? "Nothing to pick up here." : "Game finished."));
+            roomItemsPanel.add(mutedLabel(active ? "这里没有可拾取的物品。" : "本局已结束。"));
             roomItemsPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
             roomItemsPanel.setPreferredSize(new Dimension(300, 24));
         }
@@ -528,7 +532,7 @@ public final class ZuulFrame extends JFrame
             for(int index = 0; index < roomItems.size(); index++)
             {
                 Item item = roomItems.get(index);
-                JButton take = createButton("Take " + item.getName() + "   ·   "
+                JButton take = createButton("拾取 " + item.getName() + "   ·   "
                         + formatKg(item.getWeight()), new Color(254, 243, 199),
                         new Color(120, 53, 15), false);
                 take.setHorizontalAlignment(SwingConstants.LEFT);
@@ -536,7 +540,7 @@ public final class ZuulFrame extends JFrame
                 take.setMaximumSize(new Dimension(Integer.MAX_VALUE, LIST_BUTTON_HEIGHT));
                 take.setToolTipText(item.getDescription());
                 String name = item.getName();
-                take.addActionListener(event -> submitCommand("take " + name));
+                take.addActionListener(event -> submitCommand("拾取 " + name));
                 roomItemsPanel.add(take);
                 if(index < roomItems.size() - 1)
                 {
@@ -564,13 +568,13 @@ public final class ZuulFrame extends JFrame
         List<Item> inventory = player.getInventory();
         if(!active)
         {
-            inventoryPanel.add(mutedLabel("Game finished."));
+            inventoryPanel.add(mutedLabel("本局已结束。"));
             inventoryPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
             inventoryPanel.setPreferredSize(new Dimension(300, 24));
         }
         else if(inventory.isEmpty())
         {
-            inventoryPanel.add(mutedLabel("Your backpack is empty."));
+            inventoryPanel.add(mutedLabel("你的背包是空的。"));
             inventoryPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
             inventoryPanel.setPreferredSize(new Dimension(300, 24));
         }
@@ -579,7 +583,7 @@ public final class ZuulFrame extends JFrame
             for(int index = 0; index < inventory.size(); index++)
             {
                 Item item = inventory.get(index);
-                JButton drop = createButton("Drop " + item.getName() + "   ·   "
+                JButton drop = createButton("丢弃 " + item.getName() + "   ·   "
                         + formatKg(item.getWeight()), new Color(226, 232, 240),
                         INK, false);
                 drop.setHorizontalAlignment(SwingConstants.LEFT);
@@ -587,15 +591,15 @@ public final class ZuulFrame extends JFrame
                 drop.setMaximumSize(new Dimension(Integer.MAX_VALUE, LIST_BUTTON_HEIGHT));
                 drop.setToolTipText(item.getDescription());
                 String name = item.getName();
-                drop.addActionListener(event -> submitCommand("drop " + name));
+                drop.addActionListener(event -> submitCommand("丢弃 " + name));
                 inventoryPanel.add(drop);
                 inventoryPanel.add(Box.createVerticalStrut(LIST_BUTTON_GAP));
             }
-            JButton dropAll = createButton("Drop Everything", new Color(254, 226, 226),
+            JButton dropAll = createButton("全部丢弃", new Color(254, 226, 226),
                     new Color(153, 27, 27), false);
             dropAll.setAlignmentX(Component.LEFT_ALIGNMENT);
             dropAll.setMaximumSize(new Dimension(Integer.MAX_VALUE, LIST_BUTTON_HEIGHT));
-            dropAll.addActionListener(event -> submitCommand("drop all"));
+            dropAll.addActionListener(event -> submitCommand("丢弃 全部"));
             inventoryPanel.add(dropAll);
             int height = (inventory.size() + 1) * LIST_BUTTON_HEIGHT
                     + inventory.size() * LIST_BUTTON_GAP;
@@ -618,7 +622,7 @@ public final class ZuulFrame extends JFrame
         double ratio = capacity <= 0.0 ? 0.0 : weight / capacity;
         int value = (int) Math.round(Math.min(1.0, ratio) * 1000.0);
         capacityBar.setValue(value);
-        capacityBar.setString(String.format(Locale.ROOT, "%.1f / %.1f kg  (%.0f%%)",
+        capacityBar.setString(String.format(Locale.ROOT, "%.1f / %.1f kg（%.0f%%）",
                 weight, capacity, ratio * 100.0));
         capacityBar.setForeground(ratio >= 0.85 ? new Color(220, 38, 38) : new Color(180, 83, 9));
     }
@@ -632,7 +636,7 @@ public final class ZuulFrame extends JFrame
     private JLabel mutedLabel(String text)
     {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        label.setFont(new Font(UI_FONT, Font.PLAIN, 13));
         label.setForeground(new Color(100, 116, 139));
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
