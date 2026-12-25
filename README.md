@@ -61,3 +61,24 @@
 1. 以UML图表示的样例工程软件结构；
 2. 在所有源代码文件中完成源代码标注和扩充，并通过git提交到代码库；；
 3. 每位同学在项目根目录下创建一个名称为REPORT.md的文件（与README.md文件同级），以markdown语法格式编写本实训任务的报告，主要包含样例工程的代码结构分析（可以用UML类图及文字进行说明），以及自己改进的功能实现说明；
+
+---
+
+## 本地运行与测试（个人实践补充）
+
+开发与验证环境：Windows、JDK 17 及以上（本项目在 Eclipse Temurin JDK 21.0.13.1 上验证）、Maven Wrapper 3.4.0 / Maven 3.9.16。
+
+在项目根目录打开 PowerShell：
+
+```powershell
+# 下载 Maven、编译并运行全部 JUnit 5 测试
+.\mvnw.cmd clean test
+
+# 编译后启动文字游戏（在控制台输入 help 查看命令，quit 退出）
+.\mvnw.cmd compile
+java -cp target\classes cn.edu.whut.sept.zuul.Main
+```
+
+首次执行 `mvnw.cmd` 需要联网下载 Maven 及 JUnit 依赖，随后可从本机 Maven 缓存离线运行。Linux / macOS 使用 `./mvnw clean test`。
+
+新增命令：`look`、`back`、`take <item>`、`drop <item>` / `drop all`、`items`、`eat cookie`。初始负重上限 5.0 kg；魔法饼干在新游戏开始时随机放在一个房间，吃掉后永久增加 5.0 kg。设计说明见 [REPORT.md](REPORT.md)，开发过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。
