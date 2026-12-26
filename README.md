@@ -68,34 +68,56 @@
 
 开发与验证环境：Windows、JDK 17 及以上（本项目在 Eclipse Temurin JDK 21.0.13.1 上验证）、Maven Wrapper 3.4.0 / Maven 3.9.16。
 
-### 简体中文图形界面（默认入口）
+### 默认入口：武汉理工大学三校区文字探索版（4.0）
 
-`mvn package` 生成的可执行 jar 默认启动**简体中文 Swing 图形窗口**。窗口标题为“World of Zuul · 校园探险（汉化版）”。在项目根目录打开 PowerShell：
+`mvn clean package` 生成的可执行 jar 默认从 `Main` 启动**简体中文文字游戏**。在项目根目录打开 PowerShell：
 
 ```powershell
-# 下载 Maven、编译并运行全部 JUnit 5 测试
-.\mvnw.cmd clean test
+# 编译、执行全部测试并打包
+.\mvnw.cmd clean verify
 
-# 打包并启动图形界面
-.\mvnw.cmd clean package
+# 默认：中文三校区文字探索
 java -jar target\world-of-zuul-1.0.0.jar
+
+# 可选：英文三校区文字探索
+java -jar target\world-of-zuul-1.0.0.jar --english
 ```
 
-界面已完整汉化：当前位置、可走出口、房间里的物品、你的背包、负重、校园地图、快捷操作、活动记录和提示均为中文。房间命名为大学正门、报告厅、校园酒馆、计算机实验室、行政办公室；物品为地图、笔记本、三明治、笔记本电脑、电池、打印机、魔法饼干。可用按钮完成全部操作，也可在输入框输入中文命令，例如：
+#### 地图内容与依据
 
-- 查看与移动：`查看`、`前往 东`、`回退`、`物品`、`帮助`、`退出`
-- 物品交互：`拾取 地图`、`丢弃 地图`、`丢弃 全部`、`吃 魔法饼干`
-- “前往”可跟 `东/南/西/北`（亦可写 `东边/向东` 等）；英文原命令词仍可识别，但中文物品名以界面显示为准
+地图从原来 5 个校园房间扩展到 **43 个地点**，样本来自武汉理工大学官方发布的[《武汉理工大学校园命名方案》](http://fgb.whut.edu.cn/xygh/202007/t20200707_737174.shtml)及[命名方案 PDF](http://fgb.whut.edu.cn/xygh/202007/P020200922369097337364.pdf)中的南湖校区与马房山校区平面示意：
 
-截图见 [docs/images/gui-initial.png](docs/images/gui-initial.png) 与 [docs/images/gui-playing.png](docs/images/gui-playing.png)。
+- **南湖校区南院 11 处**：南院南门（卓越门）、南湖体育中心、厚德楼、厚德广场、心至楼（南湖图书馆）、博学广场、博学主楼、梅岭、龙韵湖、大创园、南湖地下通道。
+- **鉴湖校区（南湖校区北院）10 处**：鉴湖大门、鉴湖、北院第一/二/三教学楼（北教一/二/三）、爱特楼（IT楼）、学海楼、学海园区、雅苑食堂、韵苑食堂。
+- **马房山校区西院 10 处**：西院南1门、飞马广场、腾飞楼、西院图书馆、西院教学楼群、工大楼（材料学院）、德生楼（光纤中心）、逸夫楼、西院体育馆、恬苑食堂。
+- **马房山两院连廊 1 处**：马房山广场（马房山通道）。
+- **马房山校区东院 11 处**：思源广场、武工楼、东院图书馆、东院体育馆、致远楼、弘毅楼、玉成楼、求实楼、汽车学院楼、机电学院楼、东院南门。
 
-### 原控制台入口（保留）
+其中南院南门→厚德楼→厚德广场→心至楼→博学广场→博学主楼→梅岭、博学广场↔龙韵湖/大创园、南湖地下通道→鉴湖大门、飞马广场→德生楼→逸夫楼→马房山广场→思源广场等方向均可按游戏中的方向出口真实步行，全部 43 点从起点连通。**这是按官方建筑命名与平面关系压缩的文学化示意图，不是测绘地图，也不可直接用于现实导航；距离与非主干支路被简化。** 官方现行体系将鉴湖称为“南湖校区北院（原鉴湖教学区）”，本项目按通行叫法标作鉴湖校区。详细来源、取舍与地标说明见 [docs/campus-map-sources.md](docs/campus-map-sources.md)。
+
+#### 新增与保留的玩法
+
+- **地图命令**：输入 `地图` 或 `map`，按南湖→鉴湖→马房山西院→两院连廊→东院显示文字地图；`●` 当前、`○` 已到访、`·` 未到访，并显示各区探索比例与当前出口。到访集合由真实 `go`/`back` 移动累计，回退不会抹去探索记录。
+- **43 个可步行地点**为纯文字 `Room`；每处新增一句校园地标背景，`查看` 会显示位置、说明、出口、房间物品。
+- **原七件物品全部保留并散落三校区**：地图在南院南门、笔记本在博学主楼、三明治在雅苑食堂、笔记本电脑在大创园、电池在爱特楼、打印机在东院图书馆；魔法饼干仍在 43 个地点中随机且仅放一块。`拾取/丢弃/物品/吃魔法饼干`、负重 5.0 kg 与扩容规则不变。
+- **原命令继续可用**：`帮助 前往 退出 查看 回退 拾取 丢弃 物品 吃 地图`（英文 `help go quit look back take drop items eat map`），`back` 可多级回退，`take` 有超重提示等。
+- **教学与结构**：沿用原 `Game` 的 `CommandHandler` 注册表、`Parser`、`Room`、`Item`、`Player`；新增数据驱动的 `CampusMap`，只增加一个处理器 `map` 和 `Room` 的可选地标说明，没有另写一套游戏。旧五房间仍由包级构造函数完整保留，所以原 63 项文字/中文 GUI 回归测试仍通过；新增加 12 项三校区测试后共 **75 项**通过。
+
+可以直接试的中文示例：
+
+- 输入 `地图` 查看全图；输入 `前往 北` 从南院南门进入厚德楼，再向北可到厚德广场、心至楼。
+- 输入 `前往 东`/`西`/`南`/`北` 按出口移动；无路时提示“这个方向没有门！”。`回退` 返回上一处，`查看` 重显地标。
+- 在初始南院南门输入 `拾取 地图`、`物品`；走至大创园可试 `拾取 笔记本电脑`（4.5 kg，剩余容量 0.5 kg）。
+- 从博学广场向东到大创园，再向北进南湖地下通道、向北到鉴湖大门，继续北行可经学海园区进入马房山西院，再经马房山广场到东院。
+
+### 经典中文图形界面（保留）
+
+上一轮的简体中文 Swing 窗口仍保留，展示原五房间校园规则，不包含三校区新地图。显式运行：
 
 ```powershell
-.\mvnw.cmd compile
-java -cp target\classes cn.edu.whut.sept.zuul.Main
+java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain
 ```
 
-首次执行 `mvnw.cmd` 需要联网下载 Maven 及 JUnit 依赖，随后可从本机 Maven 缓存离线运行。Linux / macOS 使用 `./mvnw clean test`，图形界面使用 `./mvnw clean package && java -jar target/world-of-zuul-1.0.0.jar`。
+该窗口完整汉化，可用按钮或中文命令“查看”“前往 东”“拾取 地图”“丢弃 全部”“吃 魔法饼干”等，截图见 [docs/images/gui-initial.png](docs/images/gui-initial.png) 与 [docs/images/gui-playing.png](docs/images/gui-playing.png)。其领域规则仍是 `Game` / `Parser` / `GameSession` 与 `GameText.CHINESE`；三校区版也使用同一 `Game`，只是注入 `CampusMap` 布局。初始负重上限 5.0 kg；旧五房间版魔法饼干仍随机放在一个房间，吃掉后永久增加 5.0 kg。设计说明见 [REPORT.md](REPORT.md)，过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。
 
-两种界面共用同一套 `Game` / `Parser` / `GameSession` 领域规则，不包含第二套游戏逻辑：`GameText.CHINESE` 提供中文提示、房间与物品文本并规范化中文命令别名；`GameText.ENGLISH` 保留原控制台英文输出，既有英文行为不变。初始负重上限 5.0 kg；魔法饼干在新游戏开始时随机放在一个房间，吃掉后永久增加 5.0 kg。设计说明见 [REPORT.md](REPORT.md)，开发过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。
+首次执行 `mvnw.cmd` 需要联网下载 Maven 及 JUnit 依赖，随后可从本机 Maven 缓存离线运行。Linux / macOS 使用 `./mvnw clean verify`，游戏启动使用 `./mvnw clean package && java -jar target/world-of-zuul-1.0.0.jar`。

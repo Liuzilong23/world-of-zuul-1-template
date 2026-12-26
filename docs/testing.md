@@ -2,32 +2,36 @@
 
 ## 1. 测试策略
 
-采用 JUnit 5 编写自动化测试，覆盖领域规则、控制台命令流程、图形界面控制器与简体中文本地化；另对真实 Swing 界面进行有窗口的冒烟验收。
+采用 JUnit 5 编写自动化测试，覆盖领域规则、控制台命令流程、图形界面控制器、简体中文本地化与三校区扩展地图；另对真实 Swing 界面进行有窗口的冒烟验收，并用真实 `Main` 捕获文字版交互记录。
 
 - **实体 / 值对象单元测试**：直接构造 `Item`、`Room`、`Player`、`Command`、`CommandWords`、`Parser`，验证正常路径、边界值和异常输入。
 - **游戏流程集成测试**：向 `Game` 注入脚本化 `Scanner`、内存 `PrintStream` 和固定种子 `Random`，驱动真实的 `processCommand()` / `play()`，检查输出文本、玩家状态、房间状态和随机放置结果。
 - **图形界面控制器测试**：`GameSession` 不创建窗口，测试向它逐行提交文本，断言返回的显示文本、玩家状态、结束标志、非法输入处理和多会话独立性。
 - **本地化集成测试**：以 `GameText.CHINESE` 创建固定种子的 `GameSession`，提交“查看”“前往 东”“拾取 地图”“丢弃 全部”等中文命令，断言中文房间、物品、提示、错误、超重数值、帮助与退出文本；同时验证默认英文测试全部保持通过。
+- **三校区地图与文字流程测试**：`CampusMapTest` 验证43地点数量/片区/双语地标/反向出口/全图BFS可达/物品分布/随机唯一魔法饼干/中英文文字导览；`CampusGameTest` 用真实 `play()`、中文 `Parser` 和脚本从南院南门跨鉴湖走到东院图书馆，验证24地点探索进度、地图命令与回退记录、英文 `map` 和原物件命令。
 - **图形界面冒烟 / 交互验收**：执行可执行 jar 确认 Swing 窗口启动并响应；另通过实际 Swing 组件的事件线程点击按钮，观察地图高亮、侧栏库存、容量进度条和活动记录同步变化。
 - **控制台手工验收**：从真实 `Main` 入口输入脚本，确认终端交互与自动测试一致。
 
-测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项，增加简体中文本地化测试后为 63 项。
+测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项，增加简体中文本地化测试后为 63 项，第四轮三校区文字地图新增12项后为 **75 项**。
 
 ## 2. 环境与命令
 
-- 日期：2026-12-25（GUI 与汉化迭代于下午进行）
+- 日期：2026-12-25 至 2026-12-26（第四轮三校区文字地图于26日上午完成）
 - 操作系统：Windows
 - Java：Eclipse Temurin 21.0.13.1 LTS（Maven 编译 release 目标为 17）
 - 构建：Maven 3.9.16；仓库自带 Maven Wrapper 3.4.0
 - 测试框架：JUnit Jupiter 5.11.4、Maven Surefire 3.5.2
-- GUI：Java 内置 Swing / AWT，无额外第三方依赖；Nimbus 外观；默认简体中文，原英文控制台保留
+- 入口：默认可执行 jar 为中文三校区文字交互 `Main`（`--english` 可选英文）；经典 Swing 界面 `GuiMain` 保留作原五房间中文演示。无新增运行时依赖。
 
 在项目根目录执行：
 
 ```powershell
 .\mvnw.cmd clean verify
-# 生成并启动可执行 GUI jar
+# 生成并启动默认可执行 jar（三校区文字探索）
 java -jar target\world-of-zuul-1.0.0.jar
+
+# 旧五房间经典中文图形界面（显式入口）
+java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain
 ```
 
 ## 3. 用例设计概览
@@ -43,9 +47,11 @@ java -jar target\world-of-zuul-1.0.0.jar
 | `GameTest` | 16 | 原命令回归、九个处理器输出、移动与多级回退、查看、房间 / 库存报告、拾取及超重、丢弃、魔法饼干、随机位置可注入、未知命令与退出 |
 | `GameSessionTest` | 8 | 图形界面控制器的初始房间显示、命令规范化、错误文本与状态不变、拾取/丢弃/扩容/结束、结束后忽略输入、会话独立性、随机源注入 |
 | `ChineseLocalizationTest` | 6 | 中文房间/物品/出口视图、中文指令流程、错误与边界提示、魔法饼干与超重、帮助/退出、中英文命令词兼容 |
-| **合计** | **63** | 覆盖原功能、三项扩充、重构、GUI 控制层及中文本地化的主要正常、边界和失败路径 |
+| `CampusMapTest` | 8 | 43地点/五片区数量、官方地标名、双向四向出口、全图可达、原七物件分布、随机唯一饼干、双语地标说明、中英文地图渲染 |
+| `CampusGameTest` | 4 | 真实中文Parser与地图到访/回退、南院→鉴湖→西院→东院24地点脚本、英文map、原拿取/物品命令在新地图有效 |
+| **合计** | **75** | 覆盖原功能、三项扩充、重构、GUI 控制层、中文本地化及三校区文字探索的正常、边界和失败路径 |
 
-测试类位于项目根 `test/cn/edu/whut/sept/zuul/`。`GameSessionTest` 与生产类同包，可把受控 `Random` 注入包级构造器，并直接观察 `Player` 状态，但不创建任何 Swing 窗口。
+测试类位于项目根 `test/cn/edu/whut/sept/zuul/`。`GameSessionTest` 与生产类同包，可把受控 `Random` 注入包级构造器，并直接观察 `Player` 状态，但不创建任何 Swing 窗口。`CampusMapTest` 直接构造 `CampusMap` 检查静态结构和真实双向关系；`CampusGameTest` 注入 UTF-8 脚本/内存输出驱动真实 `Game.play()`，不模拟输出文本。
 
 ## 4. 缺陷与测试预期修正记录
 
@@ -78,10 +84,16 @@ java -jar target\world-of-zuul-1.0.0.jar
 
 `GameText` 初次加入后，`javadoc -Xdoclint:all -Werror` 报告 29 处单行 `/** @return ... */` 缺少描述，补充职责句后通过。英文 57 项回归测试先行全部通过，再加入 6 项中文本地化测试后一次运行 63/63 通过；实际中文界面自渲染确认微软雅黑字体、中文按钮、地图标签、日志与进度条正常显示。`GameText.CHINESE` 仅改变面向用户的文本与输入别名，领域命令、重量、随机、状态机均由原逻辑处理。
 
+### 4.5 第四轮：三校区文字地图
+
+新增 `地图`/`map` 第十个命令后，第一次回归有2项预期断言失败：`CommandWordsTest` 的旧命令表没有 `map`，`GameTest.helpListsEveryLegalCommand` 的精确帮助串仍为九命令；这是有意的接口扩充，更新断言为十命令后旧回归恢复。首次加入12项新测试共75项时又有2项失败：中文脚本路线仍按草稿假设从飞马广场向东可到德生楼，但实际图中该出口未连接而停在腾飞楼；同时英文房间描述测试要求“You are at …”。修正：把德生楼西侧出口接到飞马广场并调整脚本，英文地点描述前加 `at ` 使其成为自然的方位短语，并更新断言；重跑75/75通过。这里保留的是开发中的真实规则修正，没有通过放宽核心断言来掩盖产品问题。
+
+严格质量门：`javac -Xlint:all -Werror`、`javadoc -Xdoclint:all -Werror` 对全部16个生产源文件（新增 `CampusMap`）均退出0。真实 `Main` 的UTF-8脚本记录显示中文字体、框线、中英文地标/出口可读，无缺字；旧63项回归与12项新测试全绿。
+
 ## 5. 最终自动测试结果
 
 ```text
-Tests run: 63, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -96,9 +108,11 @@ BUILD SUCCESS
 | GameTest | 16 | 16 | 0 |
 | GameSessionTest | 8 | 8 | 0 |
 | ChineseLocalizationTest | 6 | 6 | 0 |
-| **合计** | **63** | **63** | **0** |
+| CampusMapTest | 8 | 8 | 0 |
+| CampusGameTest | 4 | 4 | 0 |
+| **合计** | **75** | **75** | **0** |
 
-执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译 15 个生产源文件（新增 `GameText`）、9 个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 为 `cn.edu.whut.sept.zuul.GuiMain`，默认启动简体中文图形界面；原 `Main` 仍为英文控制台入口。
+执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译 16 个生产源文件（在15个旧文件基础上新增 `CampusMap`）、11 个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 已恢复为 `cn.edu.whut.sept.zuul.Main`，默认启动中文三校区文字探索；`--english` 可切英文，`GuiMain` 为旧五房间中文图形界面显式入口。
 
 ## 6. 手工验收记录
 
@@ -122,9 +136,9 @@ quit
 
 观察结果：欢迎与起始 `outside` 物件正确；help 列出九命令；`go east`、`take notebook`、`back`、`drop notebook`、`go south`、`take laptop`、`items` 的房间与库存总重同步正确；输入 quit 后退出码 0。该次随机运行中魔法饼干出现在报告厅，说明随机放置真实生效；自动测试另用固定种子和可注入随机源验证数量与位置可重复。
 
-### 6.2 简体中文 Swing 图形界面（第二轮实现并汉化）
+### 6.2 简体中文 Swing 图形界面（第二轮实现并汉化，现为经典保留入口）
 
-构建并执行 `java -jar target\world-of-zuul-1.0.0.jar` 后出现标题为 `World of Zuul · 校园探险（汉化版）` 的独立窗口，进程响应正常。界面截图：
+第二轮执行 jar 打开标题为 `World of Zuul · 校园探险（汉化版）` 的独立窗口；第四轮后显式执行 `java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain` 仍打开该五房间经典窗口，进程响应正常。界面截图：
 
 - 初始界面：[`docs/images/gui-initial.png`](images/gui-initial.png)
 - 操作后的界面：[`docs/images/gui-playing.png`](images/gui-playing.png)
@@ -138,8 +152,15 @@ quit
 
 自动测试不启动真实 JFrame，原因是无桌面 CI 环境无法创建窗口；Swing 控制层由 `GameSessionTest` 覆盖，窗口装配、样式与实际事件接线由上述 Windows GUI 冒烟验收覆盖。
 
+### 6.3 武汉理工大学三校区文字地图（第四轮）
+
+用真实 `java -cp target\classes cn.edu.whut.sept.zuul.Main` 输入中文脚本，通过真实 UTF-8 捕获：`地图` 输出五片区导览、当前标记与探索计数；`前往 北` 到厚德楼显示新地标说明；一路向北至心至楼、博学广场，向东到大创园拾取4.5 kg 笔记本电脑，再向北穿南湖地下通道，经鉴湖大门、鉴湖到北教一按 `地图`，显示真实“已探索 10 / 43 个地点”与各片区到访标记。另 `CampusGameTest.scriptedWalkConnectsAllThreeCampusesThroughParser` 从南门连续23次移动走到东院图书馆，检查24/43，覆盖南湖→鉴湖→马房山西院→马房山广场→东院全部三段；实际输出包含“你位于心至楼（南湖图书馆）。”“你位于爱特楼（IT楼）。”“你位于飞马广场。”“你位于东院图书馆。”等。
+
+文字流程图例：`●` 当前、`○` 已到访、`·` 未到访；探索记录只增不减，按 `回退` 不减少已访问。`地图` 可任意时刻查看，额外参数被忽略；帮助列出十个命令。英文 `--english` 仍使用英文地标/提示/地图，中文旧五房间规则测试保持通过。经典 `GuiMain` 保留上一轮已交付的五房间中文界面，不包含三校区新地图。
+
 ## 7. 未纳入自动化测试的范围
 
 - 未做压力测试或性能基准；没有覆盖率工具计量，使用需求到测试用例的可追溯和边界断言衡量覆盖，不宣称未经测量的覆盖率百分比。
 - GUI 自渲染验收只在当前 Windows + Temurin JDK 21 + Nimbus 环境进行，未在 Linux/macOS 桌面验证不同字体与 L&F；Nimbus 缺失时代码保留平台默认外观。
-- 未实现 README 其他可选方向（网络多人、数据库持久化）；目前包含原英文控制台、三项核心功能扩充、第四项可选图形界面以及其简体中文版本。
+- 三校区地图是依据公开官方命名方案简化的文字探索示意，不是精确 GIS/测绘，没有距离、实时公交/校车、导航路径规划；公开资料可能调整，真实出行以学校官网与现场为准。只完成四个基本方向与文字交互，未把新地图同步到旧五房间经典 Swing 地图面板。
+- 未实现 README 其他可选方向（网络多人、数据库持久化）；目前包含原英文控制台/中文三校区文字版、三项核心功能扩充、第四项可选图形界面、汉化以及三校区文字地图。
