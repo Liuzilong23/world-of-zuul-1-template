@@ -54,9 +54,9 @@ class CampusGameTest
         assertEquals("南院南门（卓越门）", game.getPlayer().getCurrentRoom().getShortDescription());
     }
 
-    /** 真实脚本步行：从南院进入鉴湖食堂吃东西，再被沿最短路径追来的老师抓获。 */
+    /** 真实脚本步行：新密集出口下老师仍沿最短路径主动追来，第三回合即在厚德广场抓获玩家。 */
     @Test
-    void scriptedWalkConnectsAllThreeCampusesThroughParser()
+    void scriptedWalkIsInterceptedByPursuingTeachersOnDenseGraph()
     {
         String script = String.join("\n",
                 "前往 北", "前往 北", "前往 北", "前往 北", "前往 东", "前往 北", "前往 北", "前往 北",
@@ -73,13 +73,12 @@ class CampusGameTest
         game.play();
 
         String text = bytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
-        assertEquals("鉴湖大门", game.getPlayer().getCurrentRoom().getShortDescription(), text);
+        assertEquals("厚德广场", game.getPlayer().getCurrentRoom().getShortDescription(), text);
         assertTrue(game.isCaught());
         assertTrue(text.contains("老师回合："));
-        assertTrue(text.contains("你被老师抓住了！游戏结束。"));
-        assertTrue(text.contains("你位于心至楼（南湖图书馆）。"));
-        assertTrue(text.contains("你位于雅苑食堂。"));
-        assertTrue(text.contains("你吃下三明治，恢复 8 格体力"));
+        assertTrue(text.contains("被老师抓住了！游戏结束。"));
+        assertTrue(text.contains("你位于厚德楼。"));
+        assertTrue(text.contains("你位于厚德广场。"));
     }
 
     /** 英文启动方式保留，map 命令输出英文导览且不依赖中文解析别名。 */

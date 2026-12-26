@@ -34,7 +34,7 @@ class CampusGuiTest
         assertTrue(session.execute("回退").contains("你位于南院南门（卓越门）。"));
         assertTrue(session.execute("拾取 地图").contains("你拿起了地图。"));
         assertEquals(1, session.getPlayer().findItem("地图").stream().count());
-        assertTrue(session.execute("前往 东").contains("这个方向没有门！"));
+        assertEquals(4, session.getPlayer().getCurrentRoom().getExitDirections().size());
     }
 
     /** 中文节点去掉括号别名，英文去掉at并去掉括号，输出短而可辨的标签。 */

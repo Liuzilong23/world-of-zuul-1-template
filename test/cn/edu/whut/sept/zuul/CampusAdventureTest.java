@@ -39,6 +39,13 @@ class CampusAdventureTest
         teachers.get(1).relocate(room("西院体育馆"));
     }
 
+    /** 非追捕主题的移动测试：每一步前把老师放远，避免密集新出口下随机追到玩家。 */
+    private String safeMove(String command)
+    {
+        isolateTeachers();
+        return session.execute(command);
+    }
+
     private int distance(Room from, Room to)
     {
         java.util.IdentityHashMap<Room, Integer> d = new java.util.IdentityHashMap<>();
@@ -104,15 +111,15 @@ class CampusAdventureTest
         assertTrue(canteen.getItems().stream().anyMatch(i -> i.getKind() == Item.Kind.FOOD));
         canteen.removeItem("三明治");
         assertTrue(canteen.getItems().stream().noneMatch(i -> i.getKind() == Item.Kind.FOOD));
-        session.execute("前往 北");
-        session.execute("前往 南");
-        session.execute("前往 北");
-        session.execute("前往 南");
+        safeMove("前往 北");
+        safeMove("前往 南");
+        safeMove("前往 北");
+        safeMove("前往 南");
         assertTrue(canteen.getItems().stream().noneMatch(i -> i.getKind() == Item.Kind.FOOD));
-        session.execute("前往 北");
+        safeMove("前往 北");
         assertEquals(5, session.getStepsTaken());
         assertEquals(1, canteen.getItems().stream().filter(i -> i.getKind() == Item.Kind.FOOD).count());
-        for(int i = 0; i < 5; i++) { session.execute(i % 2 == 0 ? "回退" : "前往 北"); }
+        for(int i = 0; i < 5; i++) { safeMove(i % 2 == 0 ? "回退" : "前往 北"); }
         assertEquals(1, canteen.getItems().stream().filter(i -> i.getKind() == Item.Kind.FOOD).count());
     }
 

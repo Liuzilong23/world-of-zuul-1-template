@@ -17,6 +17,23 @@ import org.junit.jupiter.api.Test;
  */
 class CampusMapTest
 {
+    /** 43处地点全部为三向或四向：31处四向72.1%、12处三向27.9%，并校核80条无向边。 */
+    @Test
+    void everyRoomHasThreeOrFourExitsWithSeventyThirtyBalance()
+    {
+        CampusMap map = new CampusMap(GameText.CHINESE, new Random(0L));
+        long fourWay = map.rooms().stream().filter(room -> room.getExitDirections().size() == 4).count();
+        long threeWay = map.rooms().stream().filter(room -> room.getExitDirections().size() == 3).count();
+        assertEquals(43, map.rooms().size());
+        assertEquals(31, fourWay, "closest parity-feasible distribution to 70%");
+        assertEquals(12, threeWay);
+        assertEquals(43, fourWay + threeWay, "no room may have fewer than three or more than four exits");
+        assertTrue(fourWay * 100.0 / 43 >= 70.0);
+        int degreeSum = map.rooms().stream().mapToInt(room -> room.getExitDirections().size()).sum();
+        assertEquals(160, degreeSum);
+        assertEquals(80, degreeSum / 2, "43-node graph with 31 degree-4 and 12 degree-3 rooms has 80 undirected edges");
+    }
+
     /** 43 个地点分属南院11、鉴湖10、西院10、连廊1、东院11。 */
     @Test
     void hasFortyThreeRoomsAcrossRequestedCampuses()

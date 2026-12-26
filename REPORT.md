@@ -8,7 +8,7 @@
 
 ## 摘要
 
-本实践在保留 World of Zuul 原始 `go`、`help`、`quit` 行为的基础上，先完成基线运行、结构分析和 Javadoc 标注，再针对 `Game.processCommand()` 的条件分支分派问题进行面向对象重构，并完成三项基本功能扩充：房间物件与 `look` 命令、可连续回退的 `back` 命令、独立 `Player` 类及带负重限制的背包系统。第一轮交付后，又根据实际使用需要完成第四项可选扩充：Java Swing 图形用户界面（README 参考项 7），随后完成简体中文汉化版。第四轮回到并强化原来的文字冒险：依据学校官网《武汉理工大学校园命名方案》及公开平面图，把地图扩展为南湖、鉴湖、马房山三片区的 43 个真实地标，保留原命令并新增 `地图/map` 导览与探索进度；并按用户“我的可视化呢”的反馈，把同一三校区地图接入 Swing 可视化界面，以彩色分区图、金色当前节点、亮蓝出口线与方向标、按钮和实时日志呈现。新增 JUnit 5 自动化测试 78 项，最终全部通过；所有源代码、测试、截图、资料依据和文档均纳入 Git 版本管理并保留可核验的提交记录。
+本实践在保留 World of Zuul 原始 `go`、`help`、`quit` 行为的基础上，先完成基线运行、结构分析和 Javadoc 标注，再针对 `Game.processCommand()` 的条件分支分派问题进行面向对象重构，并完成三项基本功能扩充：房间物件与 `look` 命令、可连续回退的 `back` 命令、独立 `Player` 类及带负重限制的背包系统。第一轮交付后，又根据实际使用需要完成第四项可选扩充：Java Swing 图形用户界面（README 参考项 7），随后完成简体中文汉化版。第四轮回到并强化原来的文字冒险：依据学校官网《武汉理工大学校园命名方案》及公开平面图，把地图扩展为南湖、鉴湖、马房山三片区的 43 个真实地标，保留原命令并新增 `地图/map` 导览与探索进度；并按用户“我的可视化呢”的反馈，把同一三校区地图接入 Swing 可视化界面，以彩色分区图、金色当前节点、亮蓝出口线与方向标、按钮和实时日志呈现。新增 JUnit 5 自动化测试 89 项，最终全部通过；所有源代码、测试、截图、资料依据和文档均纳入 Git 版本管理并保留可核验的提交记录。
 
 ## 1. 样例工程结构与基线
 
@@ -95,13 +95,13 @@ JDK 21 编译 6 个原始源文件成功。脚本输入 `help`、`foo`、`go`、
 | README 要求 | 具体实现 | 验收证据 |
 |---|---|---|
 | 运行、描述样例，绘制 UML | 基线结构文档、前后两版类图、参数与返回值说明 | §1、§3、[`docs/baseline-analysis.md`](docs/baseline-analysis.md) |
-| Javadoc 标注全部源码 | 17 个生产源文件全部有包/类/方法/字段说明，关键步骤有行内注释 | `javadoc -Xdoclint:all` 通过，§5 |
+| Javadoc 标注全部源码 | 18 个生产源文件全部有包/类/方法/字段说明，关键步骤有行内注释 | `javadoc -Xdoclint:all` 通过，§5 |
 | 改进分派设计 | 新增 `CommandHandler` 函数式接口与处理器注册表 | §3.2、`Game.processCommand()` |
 | 约三项功能扩充 | ① 房间物件与 `look`；② 多级 `back`；③ `Player`/负重背包/魔法饼干 | §4 |
 | 可选图形界面扩充（README 参考项 7） | Swing 图形窗口：地图、方向、拾取/丢弃、容量、活动日志、命令框 | §4.4、`docs/images/gui-*.png` |
 | 简体中文汉化（后续第三次迭代） | `GameText.CHINESE`：全部界面/房间/物品/提示中文化，中文命令别名；“前往 东”“拾取 地图”等可用 | §4.5、中文截图与 `ChineseLocalizationTest` |
 | 三校区文字地图与可视化（第四轮） | `CampusMap` 43地点真实地标、双语说明、`地图/map`、探索到访；`CampusMapPainter`/`MapPanel`/`ZuulFrame` 显示彩色节点连线并同步玩家状态；默认 `GuiMain` 即可视化版，纯文字 `Main` 保留 | §4.6、`campus-gui-*.png`、`CampusMapTest`、`CampusGameTest`、`CampusGuiTest` |
-| 编写并执行单元测试 | 12 个测试类，共 78 个测试（含 GUI 控制器、中文本地化、三校区地图、可视化及既有集成测试） | §6、[`docs/testing.md`](docs/testing.md) |
+| 编写并执行单元测试 | 13 个测试类，共 89 个测试（含 GUI 控制器、中文本地化、三校区地图、可视化及既有集成测试） | §6、[`docs/testing.md`](docs/testing.md) |
 | 根目录 `REPORT.md` | 本文件 | 仓库根目录 |
 
 ### 2.2 设计原则
@@ -493,7 +493,7 @@ java -jar target\world-of-zuul-1.0.0.jar   # 启动图形界面
 | `CampusGameTest` | 4 | 中文脚本地图/回退到访、三校区24地点路线、英文map、原物品规则在新地图有效 |
 | **合计** | **75** |  |
 
-最终 Maven 输出：`Tests run: 78, Failures: 0, Errors: 0, Skipped: 0`、`BUILD SUCCESS`。测试分布于 12 个测试类，既测试实体边界、真实 `play()` 主循环兼容性、图形界面会话控制器和中文资源，也测试43地点官方地标地图、反向出口、全图可达、双语导览、脚本跨三校区移动与到访记录，并新增图形会话/地标标签/离屏绘制的当前节点与出口高亮测试；另有 Windows 有窗口 Swing 启动、按钮路径自渲染与真实文字 `Main` 运行验收。更多矩阵、失败修正与手工验收记录见 [`docs/testing.md`](docs/testing.md)。
+最终 Maven 输出：`Tests run: 78, Failures: 0, Errors: 0, Skipped: 0`、`BUILD SUCCESS`。测试分布于 13 个测试类，既测试实体边界、真实 `play()` 主循环兼容性、图形界面会话控制器和中文资源，也测试43地点官方地标地图、反向出口、全图可达、双语导览、脚本跨三校区移动与到访记录，并新增图形会话/地标标签/离屏绘制的当前节点与出口高亮测试；另有 Windows 有窗口 Swing 启动、按钮路径自渲染与真实文字 `Main` 运行验收。更多矩阵、失败修正与手工验收记录见 [`docs/testing.md`](docs/testing.md)。
 
 ### 6.3 缺陷与修正
 
@@ -577,7 +577,7 @@ java -jar target\world-of-zuul-1.0.0.jar   # 启动图形界面
 - 第二轮新增 Java Swing 图形窗口与可执行 jar 默认入口：地图高亮、方向 / 拾取 / 丢弃 / 快捷按钮、容量进度条、活动记录和命令框均实际可用；原控制台入口保留。
 - 第三轮新增简体中文完整汉化：当轮默认 GUI 的标题、菜单、按钮、房间、物品、提示、日志、地图与方向均为中文，支持“查看/前往 东/拾取 地图/丢弃 全部/吃 魔法饼干”等中文命令；英文原命令词与原英文控制台保留可用；第四轮后该窗口为显式经典入口。
 - 第四轮按武汉理工大学南湖、鉴湖、马房山三片区扩大文字版：5→43个可步行地点，每处真实地标名、双语背景说明，新增`地图/map`文字地图/探索进度，全部双向四向连通；原七件物件/随机唯一魔法饼干/全部旧命令规则不变。默认jar用中文 `GuiMain` 打开43节点可视化三校区界面，金色当前节点、亮蓝出口线、按钮/输入框/日志与真实模型同步；`CampusMapPainter`只读领域对象；纯文字 `Main` 与 `--english` 仍可显式运行。真实脚本23次移动穿越三校区到东院图书馆验证24/43已探；GUI按钮点击到鉴湖大门截图与离屏测试验证高亮。
-- 源码 Javadoc 覆盖完整，JUnit 78 项通过；`javac -Xlint:all -Werror`、`javadoc -Xdoclint:all -Werror` 通过；可重复的 Maven Wrapper 构建、真实 `GuiMain` 可视化窗口与纯文字 `Main` 均已验证。
+- 源码 Javadoc 覆盖完整，JUnit 89 项通过；`javac -Xlint:all -Werror`、`javadoc -Xdoclint:all -Werror` 通过；可重复的 Maven Wrapper 构建、真实 `GuiMain` 可视化窗口与纯文字 `Main` 均已验证。
 
 ### 8.2 不足与可继续改进点
 
@@ -601,3 +601,8 @@ java -jar target\world-of-zuul-1.0.0.jar   # 启动图形界面
 6. Apache Maven Project. *Maven – Introduction to the POM* / *Maven Wrapper*. <https://maven.apache.org/guides/introduction/introduction-to-the-pom.html>.
 7. Gamma E., Helm R., Johnson R., Vlissides J. *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley, 1994（命令模式、策略与组合复用思想）.
 8. Oracle. *Creating a GUI With Swing — The Java Tutorials* [EB/OL]. <https://docs.oracle.com/javase/tutorial/uiswing/>.
+
+
+## 第五轮及终稿补充（2026-12-26 晚）
+
+按用户最终需求，游戏追加15格体力、三食堂/三种普通食物与每5步空食堂补货、随机书包与最大15kg容量、3组电池/主板/显示器自动合成3台电脑及彩带动画、每局随机两位老师和8种随机魔法物品（传送门1.5kg、护盾1.0kg、暂停怀表0.7kg、调虎离山铃1.1kg、寻物罗盘0.5kg、百宝零件盒1.2kg、回神香囊0.4kg、轻身羽毛0.3kg）、被抓/获胜结束与重开。老师AI最终改为主动追捕：每步只选到玩家最短路径减1的出口。GUI每个背包物品卡有一键“吃/使用”和“丢弃”按钮，启动自动弹出滚动游戏帮助且“游戏帮助”常驻工具栏。最后按用户要求扩充路线：原51条边+29条游戏平衡捷径=80条无向边，43个地点的度数全部为3或4；31处四向（31/43=72.09%）与12处三向（12/43=27.91%）是最接近70/30且满足奇偶性的分配（30×4+13×3=159为奇数不可实现）。新增连边只是游戏示意，不是实际道路。最终18个生产源文件、13个测试类、89项JUnit测试全部通过，严格javac/javadoc通过；最终Word/PDF报告已按以上内容重生成并核验目录。

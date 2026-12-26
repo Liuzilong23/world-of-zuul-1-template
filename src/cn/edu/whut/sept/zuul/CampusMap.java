@@ -340,6 +340,39 @@ public final class CampusMap
         link(electromechanical, "north", yucheng, "south");
         link(electromechanical, "south", eastSouthGate, "north");
 
+        // 为主动追捕玩法增加29条校园内部捷径（游戏平衡连边，不是官方新增道路）。
+        // 与原有51条边合并后：43个地标全部为三向或四向出口，其中31处四向（72.1%）、12处三向（27.9%）。
+        // 四条候选最短路进行图匹配时只保留同片区捷径；仅东院图书馆—马房山广场和厚德楼—西院教学楼群跨片区。
+        link(xuehaiPark, "east", aite, "west");
+        link(jianhuOne, "north", yunyuan, "south");
+        link(xuehai, "east", jianhuOne, "west");
+        link(jianhuTwo, "north", jianhuLake, "south");
+        link(yunyuan, "east", yayuan, "west");
+        link(yunyuan, "north", jianhuTwo, "south");
+        link(jianhuThree, "east", xuehai, "west");
+        link(yayuan, "east", xuehaiPark, "west");
+        link(yayuan, "north", jianhuThree, "south");
+        link(eastGym, "east", eastSouthGate, "west");
+        link(zhiyuan, "north", automotive, "south");
+        link(hongyi, "east", qiushi, "west");
+        link(hongyi, "north", wugong, "south");
+        link(eastLibrary, "north", mafangSquare, "south");
+        link(eastSouthGate, "east", automotive, "west");
+        link(westTeaching, "north", westGym, "south");
+        link(tengfei, "east", yifu, "west");
+        link(tengfei, "north", desheng, "south");
+        link(westGate, "east", westLibrary, "west");
+        link(desheng, "east", westGym, "west");
+        link(longyun, "north", southGate, "south");
+        link(meiling, "north", dachuang, "south");
+        link(boxueMain, "east", longyun, "west");
+        link(library, "east", houdeBuilding, "west");
+        link(houdeSquare, "east", sports, "west");
+        link(houdeBuilding, "east", westTeaching, "west");
+        link(southGate, "east", houdeSquare, "west");
+        link(tunnel, "east", boxueMain, "west");
+        link(dachuang, "east", library, "west");
+
         // 原七件物件留作三校区彩蛋/食物；电池和新增物品接入校园冒险规则。
         addItem(southGate, text, "map", 0.5);
         addItem(boxueMain, text, "notebook", 1.0);

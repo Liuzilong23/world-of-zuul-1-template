@@ -13,7 +13,7 @@
 - **图形界面冒烟 / 交互验收**：执行可执行 jar 确认 Swing 窗口启动并响应；另通过实际 Swing 组件的事件线程点击按钮，观察地图高亮、侧栏库存、容量进度条和活动记录同步变化。
 - **控制台手工验收**：从真实 `Main` 入口输入脚本，确认终端交互与自动测试一致。
 
-测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项，增加简体中文本地化测试后为 63 项，第四轮三校区文字地图新增12项后为75项，接入43地标可视化新增3项后为 **88 项**。
+测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项，增加简体中文本地化测试后为 63 项，第四轮三校区文字地图新增12项后为75项，接入43地标可视化新增3项后为 **89 项**。
 
 ## 2. 环境与命令
 
@@ -48,10 +48,10 @@ java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain
 | `GameTest` | 16 | 原命令回归、九个处理器输出、移动与多级回退、查看、房间 / 库存报告、拾取及超重、丢弃、魔法饼干、随机位置可注入、未知命令与退出 |
 | `GameSessionTest` | 8 | 图形界面控制器的初始房间显示、命令规范化、错误文本与状态不变、拾取/丢弃/扩容/结束、结束后忽略输入、会话独立性、随机源注入 |
 | `ChineseLocalizationTest` | 6 | 中文房间/物品/出口视图、中文指令流程、错误与边界提示、魔法饼干与超重、帮助/退出、中英文命令词兼容 |
-| `CampusMapTest` | 8 | 43地点/五片区数量、官方地标名、双向四向出口、全图可达、原七物件分布、随机唯一饼干、双语地标说明、中英文地图渲染 |
+| `CampusMapTest` | 9 | 43地点/五片区数量、官方地标名、双向四向出口、全图可达、原七物件分布、随机唯一饼干、双语地标说明、中英文地图渲染 |
 | `CampusGameTest` | 4 | 真实中文Parser与地图到访/回退、南院→鉴湖→西院→东院24地点脚本、英文map、原拿取/物品命令在新地图有效 |
 | `CampusGuiTest` | 3 | 新地图图形会话、地标短标签压缩、离屏绘制多色地图/金色当前节点/亮蓝出口 |
-| **合计** | **88** | 覆盖原功能、三项扩充、重构、GUI 控制层、中文化、三校区文字及43节点可视化正常/边界路径 |
+| **合计** | **89** | 覆盖原功能、三项扩充、重构、GUI 控制层、中文化、三校区文字及43节点可视化正常/边界路径 |
 
 测试类位于项目根 `test/cn/edu/whut/sept/zuul/`。`GameSessionTest` 与生产类同包，可把受控 `Random` 注入包级构造器，并直接观察 `Player` 状态，但不创建任何 Swing 窗口。`CampusMapTest` 直接构造 `CampusMap` 检查静态结构和真实双向关系；`CampusGameTest` 注入 UTF-8 脚本/内存输出驱动真实 `Game.play()`，不模拟输出文本。
 
@@ -95,7 +95,7 @@ java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain
 ## 5. 最终自动测试结果
 
 ```text
-Tests run: 88, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 89, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -113,7 +113,7 @@ BUILD SUCCESS
 | CampusMapTest | 8 | 8 | 0 |
 | CampusGameTest | 4 | 4 | 0 |
 | CampusGuiTest | 3 | 3 | 0 |
-| **合计** | **88** | **88** | **0** |
+| **合计** | **89** | **89** | **0** |
 
 执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译17个生产源文件（新增 `CampusMap` 与 `CampusMapPainter`）、12个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 为 `cn.edu.whut.sept.zuul.GuiMain`，**默认可视化版直接显示43地标三校区界面**；纯文字可显式 `java -cp target\classes cn.edu.whut.sept.zuul.Main [--english]`。
 
@@ -181,3 +181,8 @@ quit
 ### 8.1 追捕与图形操作复核
 
 用户反馈后把 `chooseTeacherRoom` 改为只在所有合法出口中选择到玩家图距离最小者，验证两位老师每步距离严格减少1；更新脚本集成测试为老师追到鉴湖食堂的真实失败路径。GUI 为每件背包物品绘制独立卡片，含“吃/使用”及“丢弃”按钮（被动/不可用物品禁用）并直接提交现有命令；启动自动展示完整新手帮助对话框，工具栏常有“游戏帮助”。88项测试通过、严格 javac/javadoc 通过。
+
+
+### 8.2 出口密度与报告定稿
+
+用户要求增加逃跑方向，`CampusMap` 在原有51条无向通道基础上加入29条游戏平衡捷径，合计80条；`CampusMapTest.everyRoomHasThreeOrFourExitsWithSeventyThirtyBalance` 验证43处地点全部为31处四向、12处三向（没有<3或>4），72.1%/27.9%是与70/30最接近的奇偶可行分配。按新地图同步调整了老师追捕脚本及GUI出口回归；总测试89项全部通过，默认GUI和纯文字入口仍共用同一图。
