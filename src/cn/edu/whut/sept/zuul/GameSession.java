@@ -197,4 +197,54 @@ public final class GameSession
     {
         return game.getCampusMap();
     }
+
+    /**
+     * 返回当前巡查老师列表。
+     *
+     * @return 当前巡查老师列表
+     */
+    List<Teacher> getTeachers()
+    {
+        return game.getTeachers();
+    }
+
+    /**
+     * 返回是否拼装三台电脑获胜。
+     *
+     * @return 是否拼装三台电脑获胜
+     */
+    public boolean isWon()
+    {
+        return game.isWon();
+    }
+
+    /**
+     * 返回是否被老师抓住。
+     *
+     * @return 是否被老师抓住
+     */
+    public boolean isCaught()
+    {
+        return game.isCaught();
+    }
+
+    /**
+     * 返回是否已使用寻物罗盘。
+     *
+     * @return 是否已使用寻物罗盘
+     */
+    public boolean isCompassActive()
+    {
+        return game.isCompassActive();
+    }
+
+    /**
+     * 返回累计普通移动步数。
+     *
+     * @return 累计普通移动步数
+     */
+    public int getStepsTaken()
+    {
+        return game.getStepsTaken();
+    }
 }

@@ -88,6 +88,9 @@ public final class ZuulFrame extends JFrame
     /** 以富文本强调当前房间位置的标签。 */
     private final JLabel locationLabel;
 
+    /** 体力、护盾、电脑拼装进度与老师最近的动态状态。 */
+    private final JLabel adventureLabel;
+
     /** 显示库存重量、上限与百分比的进度条。 */
     private final JProgressBar capacityBar;
 
@@ -145,8 +148,10 @@ public final class ZuulFrame extends JFrame
 
         // 先创建需要被刷新方法访问的组件，再组装整体布局。
         mapPanel = new MapPanel(campus, session.getRooms(), session.getText());
+        mapPanel.setSession(session);
         logArea = new JTextArea();
         locationLabel = new JLabel();
+        adventureLabel = new JLabel();
         capacityBar = new JProgressBar(0, 1000);
         exitsPanel = new JPanel();
         roomItemsPanel = new JPanel();
@@ -225,6 +230,11 @@ public final class ZuulFrame extends JFrame
         locationLabel.setForeground(INK);
         locationLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         side.add(locationLabel);
+        adventureLabel.setFont(new Font(UI_FONT, Font.BOLD, 13));
+        adventureLabel.setForeground(new Color(30, 64, 175));
+        adventureLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        adventureLabel.setBorder(new EmptyBorder(8, 0, 8, 0));
+        side.add(adventureLabel);
         side.add(Box.createVerticalStrut(15));
 
         side.add(sectionTitle("可走出口"));
@@ -441,10 +451,32 @@ public final class ZuulFrame extends JFrame
     {
         Player player = session.getPlayer();
         Room currentRoom = player.getCurrentRoom();
-        boolean active = !session.isFinished();
+        boolean active = !session.isFinished() && !session.isWon() && !session.isCaught();
 
         locationLabel.setText("<html><div style='width:290px'>你位于<b>"
                 + escapeHtml(currentRoom.getShortDescription()) + "</b>。</div></html>");
+        if(session.getCampusMap() != null)
+        {
+            Player adventurePlayer = session.getPlayer();
+            String status = String.format("体力 %.0f/15  电脑 %d/3  护盾 %d  步数 %d · %s",
+                    adventurePlayer.getStamina(), adventurePlayer.getComputersBuilt(),
+                    adventurePlayer.getShieldCount(), session.getStepsTaken(),
+                    session.isWon() ? "已获胜" : (session.isCaught() ? "被老师抓住" : "进行中"));
+            if(adventurePlayer.getFeatherMoves() > 0)
+            {
+                status += "  轻身×" + adventurePlayer.getFeatherMoves();
+            }
+            if(session.isCompassActive())
+            {
+                status += "  罗盘✓";
+            }
+            adventureLabel.setText("<html><div style='width:290px'>" + escapeHtml(status) + "<br>老师："
+                    + escapeHtml(session.getTeachers().get(0).getName()) + " @ "
+                    + escapeHtml(session.getTeachers().get(0).getCurrentRoom().getShortDescription())
+                    + "<br>　　　" + escapeHtml(session.getTeachers().get(1).getName()) + " @ "
+                    + escapeHtml(session.getTeachers().get(1).getCurrentRoom().getShortDescription())
+                    + "</div></html>");
+        }
         mapPanel.setCurrentRoom(currentRoom);
         refreshExits(currentRoom, active);
         refreshRoomItems(currentRoom, active);

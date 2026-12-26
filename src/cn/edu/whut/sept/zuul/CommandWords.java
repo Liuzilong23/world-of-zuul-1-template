@@ -18,7 +18,7 @@ public class CommandWords
 {
     /** 所有合法命令词，按帮助信息中希望展示的顺序排列。 */
     private static final List<String> VALID_COMMANDS = List.of(
-            "help", "go", "quit", "look", "back", "take", "drop", "items", "eat", "map"
+            "help", "go", "quit", "look", "back", "take", "drop", "items", "eat", "map", "use"
     );
 
     /**

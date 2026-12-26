@@ -93,6 +93,24 @@ final class CampusMapPainter
      */
     static void paint(Graphics2D g2, int width, int height, CampusMap campus, Room current, GameText text)
     {
+        paint(g2, width, height, campus, current, text, null, 0);
+    }
+
+    /**
+     * 绘制三校区地图，并叠加实时老师、罗盘零件标记与胜负动画。
+     *
+     * @param g2 上下文
+     * @param width 宽
+     * @param height 高
+     * @param campus 地图
+     * @param current 当前房间
+     * @param text 语言
+     * @param session 图形会话，可为 null
+     * @param victoryFrame 胜利动画帧
+     */
+    static void paint(Graphics2D g2, int width, int height, CampusMap campus, Room current, GameText text,
+                      GameSession session, int victoryFrame)
+    {
         g2.setPaint(new GradientPaint(0, 0, BACKGROUND_START, width, height, BACKGROUND_END));
         g2.fillRect(0, 0, width, height);
         drawHeading(g2, width, text, campus.rooms().size());
@@ -217,6 +235,10 @@ final class CampusMapPainter
         {
             drawBadge(g2, badge, text);
         }
+        if(session != null)
+        {
+            drawTeachersAndCompass(g2, placed, session, victoryFrame);
+        }
     }
 
     /**
@@ -233,8 +255,8 @@ final class CampusMapPainter
         g2.setColor(new Color(226, 232, 240));
         g2.drawString(text.isChinese() ? "校 园 三 片 区 · 43 地标探索图" : "CAMPUS EXPLORER MAP", 18, 25);
         String subtitle = text.isChinese()
-                ? "武汉理工大学 · 南湖 / 鉴湖 / 马房山     金色=当前位置   亮蓝=可走出口"
-                : "Wuhan University of Technology · Nanhu / Jianhu / Mafangshan      gold=current   blue=exit";
+                ? "金色=当前位置  亮蓝=出口  红A/B=老师  青点=剩余零件"
+                : "gold=current  blue=exit  red A/B=teachers  cyan=remaining parts";
         g2.setFont(new Font(FONT_FAMILY, Font.PLAIN, 11));
         FontMetrics fm = g2.getFontMetrics();
         g2.setColor(new Color(148, 163, 184));
@@ -430,6 +452,108 @@ final class CampusMapPainter
      * @param badge 标签方向与位置
      * @param text 语言
      */
+    private static void drawTeachersAndCompass(Graphics2D g2, Map<Room, Placed> placed,
+                                                GameSession session, int victoryFrame)
+    {
+        for(Map.Entry<Room, Placed> entry : placed.entrySet())
+        {
+            int parts = 0;
+            for(Item item : entry.getKey().getItems())
+            {
+                if(item.getKind() == Item.Kind.BATTERY || item.getKind() == Item.Kind.MAINBOARD
+                        || item.getKind() == Item.Kind.MONITOR)
+                {
+                    parts++;
+                }
+            }
+            if(session.isCompassActive() && parts > 0)
+            {
+                RoundRectangle2D.Double box = entry.getValue().box();
+                g2.setColor(new Color(34, 211, 238));
+                g2.fillOval((int) box.x + 2, (int) (box.y + box.height - 7), 8, 8);
+                g2.setColor(new Color(207, 250, 254));
+                g2.setFont(new Font("Consolas", Font.BOLD, 9));
+                g2.drawString("x" + parts, (float) box.getMaxX() - 14, (float) box.y + 10);
+            }
+        }
+        int slot = 0;
+        for(Teacher teacher : session.getTeachers())
+        {
+            Placed position = placed.get(teacher.getCurrentRoom());
+            if(position != null)
+            {
+                int cx = (int) position.box().getMaxX() - 6 - slot * 18;
+                int cy = (int) position.box().getY() - 3;
+                g2.setColor(new Color(190, 24, 50));
+                g2.fillOval(cx - 10, cy - 10, 20, 20);
+                g2.setColor(new Color(254, 226, 226));
+                g2.setStroke(new BasicStroke(1.6f));
+                g2.drawOval(cx - 10, cy - 10, 20, 20);
+                g2.setFont(new Font(FONT_FAMILY, Font.BOLD, 10));
+                String mark = slot == 0 ? "A" : "B";
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(mark, cx - fm.stringWidth(mark) / 2f, cy + fm.getAscent() * 0.36f);
+            }
+            slot++;
+        }
+        if(session.isCaught())
+        {
+            g2.setColor(new Color(127, 29, 29, 190));
+            g2.fillRoundRect(350, 180, 520, 92, 22, 22);
+            g2.setColor(new Color(254, 202, 202));
+            g2.setFont(new Font(FONT_FAMILY, Font.BOLD, 30));
+            String message = "被老师抓住了！游戏结束";
+            int width = g2.getFontMetrics().stringWidth(message);
+            g2.drawString(message, 610 - width / 2, 238);
+        }
+        if(session.isWon())
+        {
+            float alpha = Math.min(1f, (victoryFrame + 1) / 22f);
+            g2.setColor(new Color(15, 23, 42, (int) (205 * alpha)));
+            g2.fillRect(0, 36, 1124, 448);
+            for(int i = 0; i < 70; i++)
+            {
+                int x = (i * 71 + 37) % 1124;
+                int y = 42 + ((i * 43) + victoryFrame * (2 + i % 4)) % 430;
+                Color[] colors = {new Color(250, 204, 21), new Color(244, 114, 182), new Color(56, 189, 248),
+                        new Color(74, 222, 128), new Color(192, 132, 252)};
+                g2.setColor(colors[i % colors.length]);
+                g2.fillRect(x, y, 7, 7);
+            }
+            g2.setColor(new Color(15, 23, 42, 235));
+            g2.fillRoundRect(310, 142, 520, 238, 28, 28);
+            g2.setColor(new Color(250, 204, 21));
+            g2.setStroke(new BasicStroke(3f));
+            g2.drawRoundRect(310, 142, 520, 238, 28, 28);
+            g2.setFont(new Font(FONT_FAMILY, Font.BOLD, 34));
+            g2.setColor(new Color(254, 240, 138));
+            String title = "任务完成！";
+            g2.drawString(title, 570 - g2.getFontMetrics().stringWidth(title) / 2, 204);
+            g2.setFont(new Font(FONT_FAMILY, Font.BOLD, 19));
+            g2.setColor(new Color(248, 236, 207));
+            String sub = "三台电脑全部拼装成功，老师的巡逻失败了！";
+            g2.drawString(sub, 570 - g2.getFontMetrics().stringWidth(sub) / 2, 244);
+            for(int i = 0; i < 3; i++)
+            {
+                int left = 394 + i * 125;
+                g2.setColor(new Color(51, 65, 85));
+                g2.fillRoundRect(left, 278, 98, 58, 10, 10);
+                g2.setColor(new Color(125, 211, 252));
+                g2.fillRoundRect(left + 8, 286, 82, 36, 6, 6);
+                g2.setColor(new Color(226, 232, 240));
+                g2.fillRoundRect(left + 36, 336, 26, 8, 4, 4);
+                if(victoryFrame > 12 + i * 14)
+                {
+                    g2.setColor(new Color(34, 197, 94));
+                    g2.fillOval(left + 69, 280, 22, 22);
+                    g2.setColor(Color.WHITE);
+                    g2.setFont(new Font(FONT_FAMILY, Font.BOLD, 14));
+                    g2.drawString("✓", left + 74, 296);
+                }
+            }
+        }
+    }
+
     private static void drawBadge(Graphics2D g2, Badge badge, GameText text)
     {
         String label = text.directionName(badge.direction());

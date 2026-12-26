@@ -14,6 +14,45 @@ import java.util.Locale;
  */
 public final class Item
 {
+    /**
+     * 物件在增强版校园游戏中的用途。原有物件默认是 {@link #RELIC}。
+     */
+    public enum Kind
+    {
+        /** 普通纪念物，没有特殊效果。 */
+        RELIC,
+        /** 可在校园中吃掉的普通食物。 */
+        FOOD,
+        /** 增加负重的书包。 */
+        BAG,
+        /** 魔法饼干，保留原 -/+ 负重扩容效果。 */
+        COOKIE,
+        /** 电脑电池零件。 */
+        BATTERY,
+        /** 电脑主板零件。 */
+        MAINBOARD,
+        /** 电脑显示器零件。 */
+        MONITOR,
+        /** 自动合成的成品电脑。 */
+        COMPUTER,
+        /** 传送到远离老师地点的魔法门。 */
+        PORTAL,
+        /** 自动抵消一次捕捉的护盾。 */
+        SHIELD,
+        /** 让老师停一回合的暂停怀表。 */
+        WATCH,
+        /** 把两位老师引开的铃铛。 */
+        LURE_BELL,
+        /** 显示全部剩余电脑零件的寻物罗盘。 */
+        COMPASS,
+        /** 随机开出一种缺失零件的百宝盒。 */
+        PARTS_BOX,
+        /** 回复满体力的魔药香囊。 */
+        TONIC,
+        /** 五步不耗体力的羽毛。 */
+        FEATHER
+    }
+
     /** 物件名称，同一位置内的名称查找不区分大小写。 */
     private final String name;
 
@@ -22,6 +61,12 @@ public final class Item
 
     /** 物件重量，单位为千克，必须为正的有限数。 */
     private final double weight;
+
+    /** 物件用途。 */
+    private final Kind kind;
+
+    /** 用途数值：食物恢复量、书包容量奖励等。 */
+    private final double effectValue;
 
     /**
      * 创建一个不可变物件。
@@ -32,6 +77,20 @@ public final class Item
      * @throws IllegalArgumentException 当名称或描述为空，或重量不是正有限数时抛出
      */
     public Item(String name, String description, double weight)
+    {
+        this(name, description, weight, Kind.RELIC, 0.0);
+    }
+
+    /**
+     * 创建具有校园增强玩法效果的物件。
+     *
+     * @param name 非空名称
+     * @param description 非空描述
+     * @param weight 正的有限重量
+     * @param kind 用途
+     * @param effectValue 用途数值，没有数值时为 0
+     */
+    public Item(String name, String description, double weight, Kind kind, double effectValue)
     {
         if(name == null || name.trim().isEmpty())
         {
@@ -48,6 +107,8 @@ public final class Item
         this.name = name.trim();
         this.description = description.trim();
         this.weight = weight;
+        this.kind = java.util.Objects.requireNonNull(kind, "kind must not be null");
+        this.effectValue = effectValue;
     }
 
     /**
@@ -78,6 +139,26 @@ public final class Item
     public double getWeight()
     {
         return weight;
+    }
+
+    /**
+     * 返回物件的校园玩法用途。
+     *
+     * @return 物件用途
+     */
+    public Kind getKind()
+    {
+        return kind;
+    }
+
+    /**
+     * 返回效果数值，例如食物恢复量或书包容量奖励。
+     *
+     * @return 效果数值
+     */
+    public double getEffectValue()
+    {
+        return effectValue;
     }
 
     /**

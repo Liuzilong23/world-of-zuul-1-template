@@ -340,13 +340,33 @@ public final class CampusMap
         link(electromechanical, "north", yucheng, "south");
         link(electromechanical, "south", eastSouthGate, "north");
 
-        // 七件原文字冒险物件分散到新地图，继续支持原有 take/drop/items/eat。
+        // 原七件物件留作三校区彩蛋/食物；电池和新增物品接入校园冒险规则。
         addItem(southGate, text, "map", 0.5);
         addItem(boxueMain, text, "notebook", 1.0);
-        addItem(yayuan, text, "sandwich", 0.3);
+        yayuan.room.addItem(new Item(text.itemName("sandwich"), text.isChinese() ? "雅苑食堂的招牌三明治，吃下恢复10格体力" : "A signature sandwich from Yayuan Canteen; restores 10 stamina.", 0.3, Item.Kind.FOOD, 10.0));
         addItem(dachuang, text, "laptop", 4.5);
-        addItem(aite, text, "battery", 1.0);
+        aite.room.addItem(new Item(text.itemName("battery"), text.isChinese() ? "一块为拼装电脑准备的高能电池" : "A power cell for building a computer.", 1.0, Item.Kind.BATTERY, 0.0));
         addItem(eastLibrary, text, "printer", 7.0);
+        addSpecial(yunyuan, "热干面", "Hot dry noodles", "韵苑食堂的武汉热干面，吃下恢复10格体力", "Wuhan hot dry noodles from Yunyuan Canteen; restores 10 stamina.", 0.4, Item.Kind.FOOD, 10.0);
+        addSpecial(tianyuan, "排骨藕汤", "Lotus root pork rib soup", "恬苑食堂的排骨藕汤，吃下恢复10格体力", "Lotus root and pork rib soup from Tianyuan Canteen; restores 10 stamina.", 0.6, Item.Kind.FOOD, 10.0);
+
+        // 电脑零件：三套固定逻辑点位。
+        addSpecial(dachuang, "电池", "Battery", "大创园创客空间的高能电池零件", "A battery component from the maker space.", 1.0, Item.Kind.BATTERY, 0.0);
+        addSpecial(electromechanical, "电池", "Battery", "机电学院实训室的高能电池零件", "A battery component from the engineering laboratory.", 1.0, Item.Kind.BATTERY, 0.0);
+        for(Node node : new Node[] {aite, dachuang, electromechanical})
+        {
+            addSpecial(node, "主板", "Mainboard", "带有插槽的电脑主板零件", "A computer mainboard with sockets.", 0.5, Item.Kind.MAINBOARD, 0.0);
+        }
+        for(Node node : new Node[] {boxueMain, jianhuOne, westTeaching})
+        {
+            addSpecial(node, "显示器", "Monitor", "一台还能点亮的小型显示器", "A compact monitor that still powers on.", 2.0, Item.Kind.MONITOR, 0.0);
+        }
+
+        // 每局只有一个书包，随机落在八栋教学楼之一。
+        Node[] teachingBuildings = {boxueMain, jianhuOne, jianhuTwo, jianhuThree, westTeaching, zhiyuan, hongyi, yucheng};
+        addSpecial(teachingBuildings[random.nextInt(teachingBuildings.length)], "书包", "Schoolbag",
+                "一只结实的双肩书包，放在背包中可增加5.0 kg负重上限", "A sturdy backpack that adds 5.0 kg of carrying capacity while carried.",
+                0.8, Item.Kind.BAG, 5.0);
 
         List<Room> created = new ArrayList<>();
         for(Node node : nodes.values())
@@ -354,9 +374,95 @@ public final class CampusMap
             created.add(node.room);
         }
         this.rooms = Collections.unmodifiableList(created);
-        int cookieIndex = random.nextInt(rooms.size());
-        rooms.get(cookieIndex).addItem(new Item(text.magicCookieName(), text.itemDescription("cookie"), 0.2));
         this.start = southGate.room;
+        // 八种魔法物品每局各一件，位置完全随机且互不相同、避开起点。
+        List<Node> magicRooms = new ArrayList<>(nodes.values());
+        magicRooms.remove(southGate);
+        Collections.shuffle(magicRooms, random);
+        addSpecial(magicRooms.get(0), "传送门", "Portal", "使用后随机传送到与两位老师距离都至少2格的房间", "Use it to teleport at least 2 graph steps away from both teachers.", 1.5, Item.Kind.PORTAL, 0.0);
+        addSpecial(magicRooms.get(1), "护盾", "Shield", "自动抵消一次老师的捕捉", "Automatically blocks one capture event.", 1.0, Item.Kind.SHIELD, 0.0);
+        addSpecial(magicRooms.get(2), "暂停怀表", "Pause Watch", "让两位老师下一次行动停住", "Freezes both teachers for their next movement turn.", 0.7, Item.Kind.WATCH, 0.0);
+        addSpecial(magicRooms.get(3), "调虎离山铃", "Decoy Bell", "立即把两位老师引到离玩家至少3格远的随机房间", "Moves both teachers at least 3 graph steps away from the player.", 1.1, Item.Kind.LURE_BELL, 0.0);
+        addSpecial(magicRooms.get(4), "寻物罗盘", "Finder Compass", "使用后在地图上显示尚未拾取的电脑零件", "Reveals all uncollected computer components on the map.", 0.5, Item.Kind.COMPASS, 0.0);
+        addSpecial(magicRooms.get(5), "百宝零件盒", "Parts Mystery Box", "开出一件你当前缺少的电脑零件", "Yields one computer component type you currently lack.", 1.2, Item.Kind.PARTS_BOX, 0.0);
+        addSpecial(magicRooms.get(6), "回神香囊", "Reviving Sachet", "立刻把体力恢复到15格", "Immediately restores stamina to 15.", 0.4, Item.Kind.TONIC, 0.0);
+        addSpecial(magicRooms.get(7), "轻身羽毛", "Light Feather", "接下来五次普通移动不消耗体力", "Your next five normal moves cost no stamina.", 0.3, Item.Kind.FEATHER, 0.0);
+
+        int cookieIndex = random.nextInt(rooms.size());
+        rooms.get(cookieIndex).addItem(new Item(text.magicCookieName(), text.itemDescription("cookie"), 0.2, Item.Kind.COOKIE, MAGIC_COOKIE_CAPACITY_BONUS));
+    }
+
+    /** 魔法饼干增加的负重上限。 */
+    private static final double MAGIC_COOKIE_CAPACITY_BONUS = 5.0;
+
+    /**
+     * 添加增强版双语物件。
+     *
+     * @param node 目标地点
+     * @param zh 中文名
+     * @param en 英文名
+     * @param zhDesc 中文描述
+     * @param enDesc 英文描述
+     * @param weight 重量
+     * @param kind 用途
+     * @param value 效果数值
+     */
+    private void addSpecial(Node node, String zh, String en, String zhDesc, String enDesc,
+                            double weight, Item.Kind kind, double value)
+    {
+        boolean chinese = language.isChinese();
+        node.room.addItem(new Item(chinese ? zh : en, chinese ? zhDesc : enDesc, weight, kind, value));
+    }
+
+    /**
+     * 每五步检查三所食堂：已被拿空（没有 FOOD 类物品）的食堂补回一份招牌食物。
+     *
+     * @return 本次补货的食堂数量
+     */
+    public int restockCanteens()
+    {
+        int restocked = 0;
+        for(String[] entry : new String[][] {{"yayuan_canteen", "sandwich"}, {"yunyuan_canteen", "hot"}, {"tianyuan_canteen", "soup"}})
+        {
+            Node node = nodes.get(entry[0]);
+            boolean hasFood = node.room.getItems().stream().anyMatch(item -> item.getKind() == Item.Kind.FOOD);
+            if(hasFood)
+            {
+                continue;
+            }
+            if(language.isChinese())
+            {
+                if("sandwich".equals(entry[1]))
+                {
+                    addSpecial(node, language.itemName("sandwich"), "Sandwich", "雅苑食堂的招牌三明治，吃下恢复10格体力", "A signature sandwich; restores 10 stamina.", 0.3, Item.Kind.FOOD, 10.0);
+                }
+                else if("hot".equals(entry[1]))
+                {
+                    addSpecial(node, "热干面", "Hot dry noodles", "韵苑食堂的武汉热干面，吃下恢复10格体力", "Wuhan hot dry noodles; restores 10 stamina.", 0.4, Item.Kind.FOOD, 10.0);
+                }
+                else
+                {
+                    addSpecial(node, "排骨藕汤", "Lotus root pork rib soup", "恬苑食堂的排骨藕汤，吃下恢复10格体力", "Lotus root and pork rib soup; restores 10 stamina.", 0.6, Item.Kind.FOOD, 10.0);
+                }
+            }
+            else
+            {
+                if("sandwich".equals(entry[1]))
+                {
+                    addSpecial(node, "三明治", "Sandwich", "", "A signature sandwich; restores 10 stamina.", 0.3, Item.Kind.FOOD, 10.0);
+                }
+                else if("hot".equals(entry[1]))
+                {
+                    addSpecial(node, "热干面", "Hot dry noodles", "", "Wuhan hot dry noodles; restores 10 stamina.", 0.4, Item.Kind.FOOD, 10.0);
+                }
+                else
+                {
+                    addSpecial(node, "排骨藕汤", "Lotus root pork rib soup", "", "Lotus root and pork rib soup; restores 10 stamina.", 0.6, Item.Kind.FOOD, 10.0);
+                }
+            }
+            restocked++;
+        }
+        return restocked;
     }
 
     /**

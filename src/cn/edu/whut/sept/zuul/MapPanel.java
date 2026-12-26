@@ -75,6 +75,13 @@ public final class MapPanel extends JPanel
     /** 需要高亮显示的当前房间。 */
     private transient Room currentRoom;
 
+    /** 三校区会话；用于显示老师位置、罗盘与胜负动画。 */
+    private transient GameSession session;
+    /** 胜利动画帧；由 Swing Timer 推进。 */
+    private transient int victoryFrame;
+    /** 胜利动画计时器。 */
+    private transient javax.swing.Timer victoryTimer;
+
     /**
      * 根据游戏创建的房间列表构建地图。
      *
@@ -154,6 +161,16 @@ public final class MapPanel extends JPanel
     }
 
     /**
+     * 绑定实时游戏会话，使地图读取两位老师的位置和胜负状态。
+     *
+     * @param session 三校区图形会话
+     */
+    public void setSession(GameSession session)
+    {
+        this.session = session;
+    }
+
+    /**
      * 返回当前高亮的房间。
      *
      * @return 当前房间；尚未设置时为 {@code null}
@@ -183,7 +200,19 @@ public final class MapPanel extends JPanel
             int height = getHeight();
             if(campus != null)
             {
-                CampusMapPainter.paint(g2, width, height, campus, currentRoom, text);
+                if(session != null && session.isWon() && victoryTimer == null)
+                {
+                    victoryTimer = new javax.swing.Timer(35, event -> {
+                        victoryFrame++;
+                        if(victoryFrame > 150)
+                        {
+                            ((javax.swing.Timer) event.getSource()).stop();
+                        }
+                        repaint();
+                    });
+                    victoryTimer.start();
+                }
+                CampusMapPainter.paint(g2, width, height, campus, currentRoom, text, session, victoryFrame);
                 return;
             }
             g2.setPaint(new GradientPaint(0, 0, BACKGROUND_START, width, height, BACKGROUND_END));
