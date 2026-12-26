@@ -1,6 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
 import java.io.PrintStream;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Scanner;
+import java.util.Set;
 
 /**
  * World of Zuul 文本冒险游戏的流程控制器与对象组装入口。
@@ -17,8 +20,8 @@ import java.util.Scanner;
  * {@link Room}、{@link Item} 和 {@link Player} 封装；本类主要负责交互编排，
  * 并通过 {@link CommandHandler} 注册表把命令词映射到独立处理函数。</p>
  *
- * <p>默认构造器使用标准输入输出和随机种子；包级构造器允许测试注入输入输出流和
- * {@link Random}，从而在无控制台、可重复的条件下验证完整命令流程。</p>
+ * <p>默认构造器启动依据武汉理工大学三校区资料整理的 43 地点文字世界；包级构造器
+ * 为既有五房间规则保留，并允许测试注入输入输出流和 {@link Random}。</p>
  *
  * @author Michael Kölling and David J. Barnes
  * @author Liuzilong23
@@ -53,12 +56,18 @@ public class Game
     /** 当前游戏实例使用的界面语言。 */
     private final GameText text;
 
+    /** 扩展三校区地图；旧五房间模式为 {@code null}。 */
+    private final CampusMap campus;
+
+    /** 本次游戏中至少到访过一次的房间，用于“地图”探索进度。 */
+    private final Set<Room> visitedRooms;
+
     /**
-     * 创建使用标准输入输出和普通随机源的默认游戏。
+     * 创建使用标准输入输出、普通随机源和中文的三校区文字游戏。
      */
     public Game()
     {
-        this(new Scanner(System.in), System.out, new Random(), GameText.ENGLISH);
+        this(new Scanner(System.in), System.out, new Random(), GameText.CHINESE, true);
     }
 
     /**
@@ -71,7 +80,7 @@ public class Game
      */
     Game(Scanner input, PrintStream output, Random random)
     {
-        this(input, output, random, GameText.ENGLISH);
+        this(input, output, random, GameText.ENGLISH, false);
     }
 
     /**
@@ -85,13 +94,46 @@ public class Game
      */
     Game(Scanner input, PrintStream output, Random random, GameText text)
     {
+        this(input, output, random, text, false);
+    }
+
+    /**
+     * 创建指定语言的三校区文字游戏或旧五房间游戏。
+     *
+     * @param input 输入扫描器
+     * @param output 输出流
+     * @param random 随机源
+     * @param text 语言资源
+     * @param campusMode 为 {@code true} 使用 43 地点三校区地图，否则使用旧五房间布局
+     */
+    private Game(Scanner input, PrintStream output, Random random, GameText text, boolean campusMode)
+    {
+        this(input, output, random, text,
+                campusMode ? new CampusMap(text, random) : null);
+    }
+
+    /**
+     * 创建使用给定三校区地图的文字游戏；{@code campus} 为 {@code null} 时使用旧五房间布局。
+     *
+     * @param input 提供命令文本的扫描器，不能为 {@code null}
+     * @param output 接收全部游戏输出的打印流，不能为 {@code null}
+     * @param random 随机源，不能为 {@code null}
+     * @param text 提示、房间与物品文本的语言，不能为 {@code null}
+     * @param campus 三校区地图；{@code null} 表示旧五房间兼容模式
+     * @throws NullPointerException 当必需参数为 {@code null} 时抛出
+     */
+    Game(Scanner input, PrintStream output, Random random, GameText text, CampusMap campus)
+    {
         Objects.requireNonNull(input, "input must not be null");
         this.out = Objects.requireNonNull(output, "output must not be null");
         Objects.requireNonNull(random, "random must not be null");
         this.text = Objects.requireNonNull(text, "text must not be null");
 
-        this.rooms = createRooms(random);
+        this.campus = campus;
+        this.rooms = campus == null ? createRooms(random) : campus.rooms();
         this.player = new Player(text.playerName(), rooms.get(0), INITIAL_CARRY_CAPACITY);
+        this.visitedRooms = Collections.newSetFromMap(new IdentityHashMap<>());
+        visitedRooms.add(player.getCurrentRoom());
         this.parser = new Parser(input, out, text);
         this.commandHandlers = new LinkedHashMap<>();
         registerCommandHandlers();
@@ -156,6 +198,7 @@ public class Game
         commandHandlers.put("drop", this::handleDrop);
         commandHandlers.put("items", this::handleItems);
         commandHandlers.put("eat", this::handleEat);
+        commandHandlers.put("map", this::handleMap);
     }
 
     /**
@@ -183,6 +226,10 @@ public class Game
         out.println(text.welcomeTitle());
         out.println(text.welcomeSubtitle());
         out.println(text.welcomeHint());
+        if(campus != null)
+        {
+            out.println(campus.welcome(text));
+        }
         out.println();
         out.println(player.getCurrentRoom().getLongDescription());
     }
@@ -253,6 +300,7 @@ public class Game
 
         // 先记录访问历史并更新玩家位置，再展示新房间（含其物件）。
         player.moveTo(nextRoom);
+        visitedRooms.add(nextRoom);
         out.println(player.getCurrentRoom().getLongDescription());
         return false;
     }
@@ -300,7 +348,28 @@ public class Game
         }
 
         Room previousRoom = player.goBack();
+        visitedRooms.add(previousRoom);
         out.println(previousRoom.getLongDescription());
+        return false;
+    }
+
+    /**
+     * 处理 {@code map}/{@code 地图}：显示三校区文字示意、到访标记与当前出口。
+     *
+     * <p>旧五房间兼容模式仅重显当前位置与出口，不改变任何游戏状态。地图的当前
+     * 地点标记和探索计数来自真实移动与回退记录，不使用随机填充。</p>
+     *
+     * @param command 用户命令，忽略额外参数
+     * @return 总是返回 {@code false}，查看地图后继续游戏
+     */
+    private boolean handleMap(Command command)
+    {
+        if(campus == null)
+        {
+            out.println(player.getCurrentRoom().getLongDescription());
+            return false;
+        }
+        out.print(campus.render(player.getCurrentRoom(), visitedRooms, text));
         return false;
     }
 

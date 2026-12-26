@@ -36,6 +36,9 @@ public class Room
     /** 当前房间使用的界面语言，用于生成位置、出口和物品标题。 */
     private final GameText text;
 
+    /** 可选的校园地标背景说明；旧版房间没有附加说明时为空串。 */
+    private final String lore;
+
     /**
      * 创建一个没有出口、没有物件的房间。
      *
@@ -57,12 +60,27 @@ public class Room
      */
     public Room(String description, GameText text)
     {
+        this(description, text, "");
+    }
+
+    /**
+     * 创建带校园地标说明的房间。
+     *
+     * @param description 非空房间描述
+     * @param text 输出文本语言，不能为 {@code null}
+     * @param lore 地标背景说明；{@code null} 按空串处理
+     * @throws IllegalArgumentException 当描述为空白字符串时抛出
+     * @throws NullPointerException 当语言对象为 {@code null} 时抛出
+     */
+    public Room(String description, GameText text, String lore)
+    {
         if(description == null || description.trim().isEmpty())
         {
             throw new IllegalArgumentException("Room description must not be blank.");
         }
         this.text = Objects.requireNonNull(text, "text must not be null");
         this.description = description.trim();
+        this.lore = lore == null ? "" : lore.trim();
         exits = new LinkedHashMap<>();
         items = new ArrayList<>();
     }
@@ -105,7 +123,18 @@ public class Room
      */
     public String getLongDescription()
     {
-        return text.youAre(description) + "\n" + getExitString() + "\n" + getItemString();
+        String introduction = lore.isEmpty() ? "" : lore + "\n";
+        return text.youAre(description) + "\n" + introduction + getExitString() + "\n" + getItemString();
+    }
+
+    /**
+     * 返回房间的地标背景说明。
+     *
+     * @return 说明文字；无附加说明时为空串
+     */
+    public String getLore()
+    {
+        return lore;
     }
 
     /**

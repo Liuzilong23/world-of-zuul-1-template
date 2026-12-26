@@ -149,8 +149,8 @@ public final class GameText
      */
     public String commandList()
     {
-        return choose("help  go  quit  look  back  take  drop  items  eat  \n",
-                "帮助  前往  退出  查看  回退  拾取  丢弃  物品  吃  \n");
+        return choose("help  go  quit  look  back  take  drop  items  eat  map  \n",
+                "帮助  前往  退出  查看  回退  拾取  丢弃  物品  吃  地图  \n");
     }
 
     /**
@@ -653,6 +653,7 @@ public final class GameText
             case "丢弃", "丢", "放下", "扔", "扔掉", "drop" -> "drop";
             case "物品", "背包", "清单", "items" -> "items";
             case "吃", "食用", "eat" -> "eat";
+            case "地图", "校园地图", "导览", "map" -> "map";
             default -> word;
         };
     }

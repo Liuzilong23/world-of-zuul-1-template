@@ -8,11 +8,11 @@ import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
 
 /**
- * World of Zuul 图形界面的启动入口。
+ * World of Zuul 经典五房间中文图形界面的显式启动入口。
  *
  * <p>在 Swing 事件调度线程中设置 Nimbus 外观并创建简体中文的 {@link ZuulFrame}。
- * 原控制台入口 {@link Main} 保持不变，习惯终端的用户仍可使用；打包后的可执行 jar
- * 默认从本类启动图形界面。</p>
+ * 自 4.0 起，可执行 jar 默认从 {@link Main} 启动扩展后的三校区文字游戏；
+ * 本类保留为原五房间教学规则的中文卡片式图形演示，可用 classpath 方式显式运行。</p>
  *
  * @since 2.1
  */

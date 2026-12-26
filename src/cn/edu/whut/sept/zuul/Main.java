@@ -1,9 +1,13 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.Random;
+import java.util.Scanner;
+
 /**
- * World of Zuul 的启动入口。
+ * World of Zuul 三校区文字探索版的启动入口。
  *
- * <p>程序只负责创建一个默认配置的 {@link Game} 对象并启动游戏主循环。</p>
+ * <p>默认创建中文三校区 {@link Game} 并启动交互主循环；传入 {@code --english} 可启动
+ * 英文三校区界面。原有五房间规则仍通过包级构造器及经典界面保留。</p>
  *
  * @author Michael Kölling and David J. Barnes
  * @version 1.0
@@ -20,11 +24,19 @@ public class Main {
     /**
      * 程序入口：创建游戏并开始交互。
      *
-     * @param args 命令行参数，本程序不使用
+     * @param args 传入 {@code --english} 时使用英文，其余情况使用中文
      */
     public static void main(String[] args) {
-        // 创建默认游戏实例后立即进入读取命令的主循环。
-        Game game = new Game();
+        Game game;
+        if(args != null && args.length > 0 && "--english".equalsIgnoreCase(args[0]))
+        {
+            game = new Game(new Scanner(System.in), System.out, new Random(),
+                    GameText.ENGLISH, new CampusMap(GameText.ENGLISH, new Random()));
+        }
+        else
+        {
+            game = new Game();
+        }
         game.play();
     }
 }
