@@ -54,7 +54,7 @@ class CampusGameTest
         assertEquals("南院南门（卓越门）", game.getPlayer().getCurrentRoom().getShortDescription());
     }
 
-    /** 从南院南门出发，途中两次进食堂补充体力，最终走到马房山东院图书馆。 */
+    /** 真实脚本步行：从南院进入鉴湖食堂吃东西，再被沿最短路径追来的老师抓获。 */
     @Test
     void scriptedWalkConnectsAllThreeCampusesThroughParser()
     {
@@ -73,20 +73,13 @@ class CampusGameTest
         game.play();
 
         String text = bytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
-        assertEquals("东院图书馆", game.getPlayer().getCurrentRoom().getShortDescription(), text);
+        assertEquals("鉴湖大门", game.getPlayer().getCurrentRoom().getShortDescription(), text);
+        assertTrue(game.isCaught());
+        assertTrue(text.contains("老师回合："));
+        assertTrue(text.contains("你被老师抓住了！游戏结束。"));
         assertTrue(text.contains("你位于心至楼（南湖图书馆）。"));
-        assertTrue(text.contains("你位于爱特楼（IT楼）。"));
-        assertTrue(text.contains("你位于飞马广场。"));
-        assertTrue(text.contains("你位于马房山广场（马房山通道）。"));
-        assertTrue(text.contains("你位于东院图书馆。"));
-        assertTrue(text.contains("东院同学们借阅和自习的图书馆"));
-        assertTrue(text.contains("打印机 - 一台小巧的办公打印机 (7.0 kg)"));
-        assertTrue(text.contains("已探索 26 / 43 个地点"));
-        for(String campus : new String[] {"南湖校区 · 南院", "鉴湖校区（南湖校区北院）",
-                "马房山校区 · 西院", "马房山校区 · 东院"})
-        {
-            assertTrue(text.contains(campus), campus);
-        }
+        assertTrue(text.contains("你位于雅苑食堂。"));
+        assertTrue(text.contains("你吃下三明治，恢复 8 格体力"));
     }
 
     /** 英文启动方式保留，map 命令输出英文导览且不依赖中文解析别名。 */

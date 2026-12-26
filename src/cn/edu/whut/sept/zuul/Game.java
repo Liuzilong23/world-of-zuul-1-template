@@ -1046,10 +1046,12 @@ public class Game
     }
 
     /**
-     * 为老师随机选择下一合法房间，尽量不立即原路返回且不与另一位老师重合。
+     * 为老师选择主动追捕的一步：只从能让到玩家的最短路径减少 1 的合法出口中选择。
+     * 若有多条同样近的路线，优先不立即折返、不与另一位老师重合，再在同优路线中随机；
+     * 任何情况下都不会选择远离或绕路的房间。
      *
      * @param teacher 行动老师
-     * @return 下一房间
+     * @return 到玩家距离严格减少 1 的下一房间
      */
     private Room chooseTeacherRoom(Teacher teacher)
     {
@@ -1059,15 +1061,29 @@ public class Game
             options.add(teacher.getCurrentRoom().getExit(direction));
         }
         Teacher other = teachers.get(0) == teacher ? teachers.get(1) : teachers.get(0);
-        List<Room> preferred = new ArrayList<>(options);
+        Room playerRoom = player.getCurrentRoom();
+        int bestDistance = Integer.MAX_VALUE;
+        for(Room option : options)
+        {
+            bestDistance = Math.min(bestDistance, distance(option, playerRoom));
+        }
+        List<Room> nearest = new ArrayList<>();
+        for(Room option : options)
+        {
+            if(distance(option, playerRoom) == bestDistance)
+            {
+                nearest.add(option);
+            }
+        }
+        List<Room> preferred = new ArrayList<>(nearest);
         preferred.remove(teacher.getPreviousRoom());
         preferred.remove(other.getCurrentRoom());
         if(preferred.isEmpty())
         {
-            preferred = new ArrayList<>(options);
+            preferred = new ArrayList<>(nearest);
             preferred.remove(teacher.getPreviousRoom());
         }
-        List<Room> pool = preferred.isEmpty() ? options : preferred;
+        List<Room> pool = preferred.isEmpty() ? nearest : preferred;
         return pool.get(random.nextInt(pool.size()));
     }
 

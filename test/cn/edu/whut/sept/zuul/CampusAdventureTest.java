@@ -172,11 +172,18 @@ class CampusAdventureTest
         session.execute("物品");
         assertEquals(a0, a.getCurrentRoom());
         assertEquals(b0, b.getCurrentRoom());
+        Room playerAfterMove = player.getCurrentRoom().getExit("north");
+        int distanceA = distance(a0, playerAfterMove);
+        int distanceB = distance(b0, playerAfterMove);
+        assertTrue(distanceA > 1 && distanceB > 1);
         session.execute("前往 北");
         assertTrue(a0.getExitDirections().stream().anyMatch(d -> a0.getExit(d) == a.getCurrentRoom()));
         assertTrue(b0.getExitDirections().stream().anyMatch(d -> b0.getExit(d) == b.getCurrentRoom()));
         assertNotEquals(a0, a.getCurrentRoom());
         assertNotEquals(b0, b.getCurrentRoom());
+        // 每个老师都在所有合法出口中选择离玩家更近的一步，到玩家的图距离严格减少恰好 1。
+        assertEquals(distanceA - 1, distance(a.getCurrentRoom(), playerAfterMove));
+        assertEquals(distanceB - 1, distance(b.getCurrentRoom(), playerAfterMove));
     }
 
     @Test

@@ -18,12 +18,14 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
@@ -75,6 +77,46 @@ public final class ZuulFrame extends JFrame
 
     /** 侧栏动态列表按钮之间的垂直间距（像素）。 */
     private static final int LIST_BUTTON_GAP = 6;
+
+    /** 本次程序运行是否已自动弹出新手指南；新游戏重建窗口时不再重复打扰。 */
+    private static boolean startupHelpShown;
+
+    /** 新玩家游戏帮助文本；由启动弹窗与“游戏帮助”按钮共用。 */
+    private static final String HELP_TEXT = """
+            【目标】在两位老师的主动追捕下活下来，拼出 3 台电脑！
+            每台电脑需要：1 个电池 + 1 个主板 + 1 个显示器。三件同时在背包会自动合成，零件消失、成品电脑留下。拼到第 3 台立即获胜并播放彩带动画。
+
+            【操作】点击方向按钮，或输入“前往 北/南/东/西”“回退”。每成功走一步（含回退），体力 -1，两位老师也各走一步，并且都主动朝你靠近一步（沿最短路径）；其他查看、拾取、丢弃、吃、使用、地图都不会让老师移动。
+            “查看”看房间；“拾取 物品”拿东西；背包物品右侧有“吃/使用”和“丢弃”按钮，可一键操作；“物品”显示负重、体力与拼装进度；“地图”显示老师位置；“新游戏”重置；“退出”离开。
+
+            【老师】每局随机两位（地图上红 A/B，左侧显示姓名与实时位置），出生点离你至少两步。你走进老师房间，或老师走进你的房间就会被抓；护盾可抵消一次捕捉。游戏结束按钮会停用，点“新游戏”再来。
+
+            【体力 15 格与食堂】初始 15/15。每走一步 -1；体力为 0 不能走，先吃背包里的食物。普通食物都恢复 10 格（上限 15），满体力时不会浪费：
+            · 雅苑食堂 三明治 0.3 kg
+            · 韵苑食堂 热干面 0.4 kg
+            · 恬苑食堂 排骨藕汤 0.6 kg
+            三所食堂开局各 1 份；每累计成功走 5 步，被拿空的食堂补回 1 份，没拿不叠加。吃东西不触发老师。
+
+            【背包最多 15 kg】基础 5.0 kg。每局在一栋教学楼随机刷新 1 个书包（0.8 kg）：背包里带着它时上限 +5 kg，丢掉会失去加成；丢后超重则不允许丢。魔法饼干吃掉后 +5 kg。两者都有时最多 15 kg，不能把所有东西都带走。
+
+            【三台电脑的零件在哪里】
+            · 电池（1.0 kg）×3：爱特楼、大创园、机电学院楼
+            · 主板（0.5 kg）×3：爱特楼、大创园、机电学院楼
+            · 显示器（2.0 kg）×3：博学主楼、北院第一教学楼、西院教学楼群
+            成品每台 2.5 kg。原有的笔记本电脑只是纪念物，不算任务进度。
+
+            【8 种随机魔法物品】每局从 43 地点中随机挑 8 个不同房间各放 1 件，均有重量，点击背包物品上的“使用”即可；护盾自动触发。
+            · 传送门 1.5 kg：与两位老师最短路径都至少 2 格的随机房间；不耗体力/不计 5 步，但老师行动一轮。
+            · 护盾 1.0 kg：自动抵消一次捕捉；玩家撞入取消移动，老师撞入则退回。
+            · 暂停怀表 0.7 kg：下一次老师回合两人不动。
+            · 调虎离山铃 1.1 kg：立即把两位老师移到离你至少 3 格的不同房间。
+            · 寻物罗盘 0.5 kg：本局永久用青点标出剩余电池/主板/显示器。
+            · 百宝零件盒 1.2 kg：随机开出一种你当前缺少的零件，立刻检查合成。
+            · 回神香囊 0.4 kg：恢复满 15 格体力。
+            · 轻身羽毛 0.3 kg：接下来 5 次普通移动不耗体力，但仍计步、刷新食堂和触发老师。
+
+            【提示】老师每步都会更近，不要在同一区域兜圈；留一份备用食物，必要时使用传送门/护盾/暂停怀表脱身。祝你顺利拼出三台电脑！
+            """;
 
     /** 与 Swing 组件交互的游戏会话。 */
     private transient GameSession session;
@@ -160,7 +202,8 @@ public final class ZuulFrame extends JFrame
         sendButton = createButton("执行", new Color(37, 99, 235), Color.WHITE, true);
         backButton = createButton("回退", new Color(224, 242, 254), new Color(3, 105, 161), false);
         eatButton = createButton("吃魔法饼干", new Color(254, 243, 199), new Color(146, 64, 14), false);
-        helpButton = createButton("帮助", new Color(237, 233, 254), new Color(91, 33, 182), false);
+        helpButton = createButton("游戏帮助", new Color(237, 233, 254), new Color(91, 33, 182), true);
+        helpButton.setToolTipText("打开新玩家游戏说明：目标、规则、体力、食堂、背包、电脑零件与八种魔法物品");
         lookButton = createButton("查看", new Color(219, 234, 254), new Color(29, 78, 216), false);
         itemsButton = createButton("物品", new Color(220, 252, 231), new Color(22, 101, 52), false);
         quitButton = createButton("退出", new Color(254, 226, 226), new Color(185, 28, 28), false);
@@ -169,6 +212,11 @@ public final class ZuulFrame extends JFrame
         root.add(createSidebar(), BorderLayout.WEST);
         root.add(createMainArea(), BorderLayout.CENTER);
         greetAndRefresh();
+        if(!startupHelpShown)
+        {
+            startupHelpShown = true;
+            SwingUtilities.invokeLater(this::showHelpDialog);
+        }
     }
 
     /**
@@ -349,7 +397,7 @@ public final class ZuulFrame extends JFrame
         backButton.addActionListener(event -> submitCommand("回退"));
         itemsButton.addActionListener(event -> submitCommand("物品"));
         eatButton.addActionListener(event -> submitCommand("吃 魔法饼干"));
-        helpButton.addActionListener(event -> submitCommand("帮助"));
+        helpButton.addActionListener(event -> showHelpDialog());
         quitButton.addActionListener(event -> submitCommand("退出"));
         return main;
     }
@@ -395,6 +443,26 @@ public final class ZuulFrame extends JFrame
     }
 
     /**
+     * 打开可滚动的新玩家游戏帮助。启动时自动展示一次，之后随时可用工具栏“游戏帮助”打开。
+     */
+    private void showHelpDialog()
+    {
+        JTextArea guide = new JTextArea(HELP_TEXT);
+        guide.setEditable(false);
+        guide.setLineWrap(true);
+        guide.setWrapStyleWord(true);
+        guide.setFont(new Font(UI_FONT, Font.PLAIN, 14));
+        guide.setForeground(INK);
+        guide.setBackground(SURFACE);
+        guide.setCaretPosition(0);
+        guide.setBorder(new EmptyBorder(12, 14, 12, 14));
+        JScrollPane scroll = new JScrollPane(guide);
+        scroll.setPreferredSize(new Dimension(780, 620));
+        scroll.setBorder(BorderFactory.createLineBorder(BORDER));
+        JOptionPane.showMessageDialog(this, scroll, "新玩家游戏帮助 · 三校区大逃亡", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /**
      * 输出初始欢迎语、房间描述并同步界面状态。
      */
     private void greetAndRefresh()
@@ -402,7 +470,8 @@ public final class ZuulFrame extends JFrame
         logArea.setText("");
         appendLog("欢迎来到 World of Zuul · 武汉理工大学三校区文字探索！\n"
                 + "上方是南湖、鉴湖、马房山 43 个真实地标的可视化地图，金色为当前地点。\n"
-                + "点击方向按钮或输入“前往 北”“查看”“地图”“物品”“帮助”等中文命令探索。\n");
+                + "已打开《游戏帮助》：请先阅读目标与规则；之后随时可点工具栏的“游戏帮助”。\n"
+                + "点击方向按钮或输入“前往 北”“查看”“地图”“物品”等中文命令探索；背包里的食物/魔法物品可直接点“吃/使用”。\n");
         appendLog(session.execute("查看"));
         refreshUi();
     }
@@ -488,7 +557,7 @@ public final class ZuulFrame extends JFrame
                 && player.findItem(session.getText().magicCookieName()).isPresent());
         itemsButton.setEnabled(active);
         lookButton.setEnabled(active);
-        helpButton.setEnabled(active);
+        helpButton.setEnabled(true);
         quitButton.setEnabled(active);
         sendButton.setEnabled(active);
         commandField.setEnabled(active);
@@ -618,16 +687,48 @@ public final class ZuulFrame extends JFrame
             for(int index = 0; index < inventory.size(); index++)
             {
                 Item item = inventory.get(index);
-                JButton drop = createButton("丢弃 " + item.getName() + "   ·   "
-                        + formatKg(item.getWeight()), new Color(226, 232, 240),
-                        INK, false);
-                drop.setHorizontalAlignment(SwingConstants.LEFT);
-                drop.setAlignmentX(Component.LEFT_ALIGNMENT);
-                drop.setMaximumSize(new Dimension(Integer.MAX_VALUE, LIST_BUTTON_HEIGHT));
-                drop.setToolTipText(item.getDescription());
+                JPanel card = new JPanel(new BorderLayout(4, 0));
+                card.setBackground(Color.WHITE);
+                card.setOpaque(true);
+                card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER),
+                        new EmptyBorder(3, 7, 3, 3)));
+                card.setAlignmentX(Component.LEFT_ALIGNMENT);
+                card.setMaximumSize(new Dimension(Integer.MAX_VALUE, LIST_BUTTON_HEIGHT));
+                card.setPreferredSize(new Dimension(300, LIST_BUTTON_HEIGHT));
+                JLabel title = new JLabel(item.getName() + " · " + formatKg(item.getWeight()));
+                title.setForeground(INK);
+                title.setFont(new Font(UI_FONT, Font.BOLD, 12));
+                title.setToolTipText(item.getDescription());
+                card.add(title, BorderLayout.CENTER);
+
                 String name = item.getName();
+                boolean directUse = isDirectItemAction(item);
+                JButton use = createButton(itemActionLabel(item), new Color(220, 252, 231),
+                        new Color(22, 101, 52), true);
+                use.setMargin(new Insets(2, 8, 2, 8));
+                use.setEnabled(active && directUse);
+                use.setToolTipText(directUse
+                        ? (item.getKind() == Item.Kind.FOOD || item.getKind() == Item.Kind.COOKIE
+                        ? "一键吃下" + name : "一键使用" + name)
+                        : (item.getKind() == Item.Kind.SHIELD ? "护盾会自动触发，无需手动使用"
+                        : "该物品自动生效或不是主动使用物品"));
+                if(directUse)
+                {
+                    String actionCommand = itemActionCommand(item);
+                    use.addActionListener(event -> submitCommand(actionCommand));
+                }
+                JButton drop = createButton("丢弃", new Color(226, 232, 240),
+                        INK, false);
+                drop.setMargin(new Insets(2, 8, 2, 8));
+                drop.setEnabled(active);
+                drop.setToolTipText("丢弃 " + name + "（" + formatKg(item.getWeight()) + "）");
                 drop.addActionListener(event -> submitCommand("丢弃 " + name));
-                inventoryPanel.add(drop);
+                JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 2));
+                buttons.setOpaque(false);
+                buttons.add(use);
+                buttons.add(drop);
+                card.add(buttons, BorderLayout.EAST);
+                inventoryPanel.add(card);
                 inventoryPanel.add(Box.createVerticalStrut(LIST_BUTTON_GAP));
             }
             JButton dropAll = createButton("全部丢弃", new Color(254, 226, 226),
@@ -643,6 +744,44 @@ public final class ZuulFrame extends JFrame
         }
         inventoryPanel.revalidate();
         inventoryPanel.repaint();
+    }
+
+    /**
+     * 判断背包物品是否可以直接通过单个按钮吃/使用。
+     *
+     * @param item 背包物件
+     * @return 普通食物、魔法饼干或主动魔法物品返回 true
+     */
+    private boolean isDirectItemAction(Item item)
+    {
+        return switch(item.getKind())
+        {
+            case FOOD, COOKIE, PORTAL, WATCH, LURE_BELL, COMPASS, PARTS_BOX, TONIC, FEATHER -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * 返回物品卡片上按钮的文字。
+     *
+     * @param item 背包物件
+     * @return 食物为“吃”，其余为“使用”
+     */
+    private String itemActionLabel(Item item)
+    {
+        return item.getKind() == Item.Kind.FOOD || item.getKind() == Item.Kind.COOKIE ? "吃" : "使用";
+    }
+
+    /**
+     * 返回一键操作提交给 GameSession 的命令。
+     *
+     * @param item 背包物件
+     * @return 吃/使用命令
+     */
+    private String itemActionCommand(Item item)
+    {
+        return (item.getKind() == Item.Kind.FOOD || item.getKind() == Item.Kind.COOKIE ? "吃 " : "使用 ")
+                + item.getName();
     }
 
     /**
