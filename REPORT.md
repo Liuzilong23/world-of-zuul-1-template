@@ -8,7 +8,7 @@
 
 ## 摘要
 
-本实践在保留 World of Zuul 原始 `go`、`help`、`quit` 行为的基础上，先完成基线运行、结构分析和 Javadoc 标注，再针对 `Game.processCommand()` 的条件分支分派问题进行面向对象重构，并完成三项基本功能扩充：房间物件与 `look` 命令、可连续回退的 `back` 命令、独立 `Player` 类及带负重限制的背包系统。第一轮交付后，又根据实际使用需要完成第四项可选扩充：Java Swing 图形用户界面（README 参考项 7），随后完成简体中文汉化版。第四轮回到并强化原来的文字冒险：依据学校官网《武汉理工大学校园命名方案》及公开平面图，把地图扩展为南湖、鉴湖、马房山三片区的 43 个真实地标，保留原命令并新增 `地图/map` 导览与探索进度。新增 JUnit 5 自动化测试 75 项，最终全部通过；所有源代码、测试、截图、资料依据和文档均纳入 Git 版本管理并保留可核验的提交记录。
+本实践在保留 World of Zuul 原始 `go`、`help`、`quit` 行为的基础上，先完成基线运行、结构分析和 Javadoc 标注，再针对 `Game.processCommand()` 的条件分支分派问题进行面向对象重构，并完成三项基本功能扩充：房间物件与 `look` 命令、可连续回退的 `back` 命令、独立 `Player` 类及带负重限制的背包系统。第一轮交付后，又根据实际使用需要完成第四项可选扩充：Java Swing 图形用户界面（README 参考项 7），随后完成简体中文汉化版。第四轮回到并强化原来的文字冒险：依据学校官网《武汉理工大学校园命名方案》及公开平面图，把地图扩展为南湖、鉴湖、马房山三片区的 43 个真实地标，保留原命令并新增 `地图/map` 导览与探索进度；并按用户“我的可视化呢”的反馈，把同一三校区地图接入 Swing 可视化界面，以彩色分区图、金色当前节点、亮蓝出口线与方向标、按钮和实时日志呈现。新增 JUnit 5 自动化测试 78 项，最终全部通过；所有源代码、测试、截图、资料依据和文档均纳入 Git 版本管理并保留可核验的提交记录。
 
 ## 1. 样例工程结构与基线
 
@@ -95,13 +95,13 @@ JDK 21 编译 6 个原始源文件成功。脚本输入 `help`、`foo`、`go`、
 | README 要求 | 具体实现 | 验收证据 |
 |---|---|---|
 | 运行、描述样例，绘制 UML | 基线结构文档、前后两版类图、参数与返回值说明 | §1、§3、[`docs/baseline-analysis.md`](docs/baseline-analysis.md) |
-| Javadoc 标注全部源码 | 16 个生产源文件全部有包/类/方法/字段说明，关键步骤有行内注释 | `javadoc -Xdoclint:all` 通过，§5 |
+| Javadoc 标注全部源码 | 17 个生产源文件全部有包/类/方法/字段说明，关键步骤有行内注释 | `javadoc -Xdoclint:all` 通过，§5 |
 | 改进分派设计 | 新增 `CommandHandler` 函数式接口与处理器注册表 | §3.2、`Game.processCommand()` |
 | 约三项功能扩充 | ① 房间物件与 `look`；② 多级 `back`；③ `Player`/负重背包/魔法饼干 | §4 |
 | 可选图形界面扩充（README 参考项 7） | Swing 图形窗口：地图、方向、拾取/丢弃、容量、活动日志、命令框 | §4.4、`docs/images/gui-*.png` |
 | 简体中文汉化（后续第三次迭代） | `GameText.CHINESE`：全部界面/房间/物品/提示中文化，中文命令别名；“前往 东”“拾取 地图”等可用 | §4.5、中文截图与 `ChineseLocalizationTest` |
-| 三校区文字地图（第四轮） | `CampusMap`：43 地点、官方真实地标、双语说明、`地图/map` 导览、探索到访；默认入口回到文字 `Main` | §4.6、`docs/campus-map-sources.md`、`CampusMapTest`、`CampusGameTest` |
-| 编写并执行单元测试 | 11 个测试类，共 75 个测试（含 GUI 控制器、中文本地化、三校区地图及既有集成测试） | §6、[`docs/testing.md`](docs/testing.md) |
+| 三校区文字地图与可视化（第四轮） | `CampusMap` 43地点真实地标、双语说明、`地图/map`、探索到访；`CampusMapPainter`/`MapPanel`/`ZuulFrame` 显示彩色节点连线并同步玩家状态；默认 `GuiMain` 即可视化版，纯文字 `Main` 保留 | §4.6、`campus-gui-*.png`、`CampusMapTest`、`CampusGameTest`、`CampusGuiTest` |
+| 编写并执行单元测试 | 12 个测试类，共 78 个测试（含 GUI 控制器、中文本地化、三校区地图、可视化及既有集成测试） | §6、[`docs/testing.md`](docs/testing.md) |
 | 根目录 `REPORT.md` | 本文件 | 仓库根目录 |
 
 ### 2.2 设计原则
@@ -445,6 +445,8 @@ classDiagram
 
 **验证**：新增 `CampusMapTest` 8项（片区43数、官方地标、双向四向出口、全图连通、物品与随机饼干、双语说明、中英文地图）及 `CampusGameTest` 4项（真实中文Parser脚本地图到访/回退、24地点跨三校区路线、英文map、物件规则）。总测试由63增到75全通过；`javac -Xlint:all -Werror` 和 `javadoc -Xdoclint:all -Werror` 通过；真实 `Main` 运行记录见 `docs/testing.md` §6.3。完整中英地图数据以代码和 [`docs/campus-map-sources.md`](docs/campus-map-sources.md) 为准。
 
+**可视化补充（用户追问“我的可视化呢”后完成）**：文字后端通过后，用户期望仍能像前几轮一样看见图形界面。于是新增 `CampusMapPainter`：不改变任何游戏规则，直接读取 `CampusMap` 的片区、Room 出口和当前 Room，把43地标画进五张分区卡（南院绿、鉴湖蓝、西院金、两院连廊橙、东院紫），每个地标是圆角可读标签；普通连线暗灰，当前房间金色高亮，当前所有出口亮蓝连线并在中点绘“北/南/东/西”方向圆标。`MapPanel` 增加 `(CampusMap,List<Room>,GameText)` 构造；`GameSession` 增加带 CampusMap 的构造；`ZuulFrame` 改用随机种子创建三校区 CampusMap、显示1540×1000 窗口并更新欢迎语/标题；`GuiMain`/`pom.xml` 的 `Main-Class` 切回 `GuiMain`。纯文字 `Main` 仍可选，底层仍是同一 `Game/Player/Parser/Room/CommandHandler`，没有另一套地图或规则。`CampusGuiTest` 3项验证图形会话、标签压缩和离屏绘制的金色节点/蓝色出口；真实 `UiSnapshot` 捕获初态 `docs/images/campus-gui-initial.png`，`UiFlowCapture` 以真实按钮点击“拾取地图→北×4→东→拾取笔记本电脑→北→北”后位于鉴湖大门，金色节点、出口方向与侧栏/日志同步，截图 `docs/images/campus-gui-active.png`。总测试75→78全通过，原有五房间数据结构仍保留作回归。
+
 ### 4.7 最终命令帮助
 
 ```text
@@ -491,7 +493,7 @@ java -jar target\world-of-zuul-1.0.0.jar   # 启动图形界面
 | `CampusGameTest` | 4 | 中文脚本地图/回退到访、三校区24地点路线、英文map、原物品规则在新地图有效 |
 | **合计** | **75** |  |
 
-最终 Maven 输出：`Tests run: 75, Failures: 0, Errors: 0, Skipped: 0`、`BUILD SUCCESS`。测试分布于 11 个测试类，既测试实体边界、真实 `play()` 主循环兼容性、图形界面会话控制器和中文资源，也测试43地点官方地标地图、反向出口、全图可达、双语导览、脚本跨三校区移动与到访记录；另有 Windows 有窗口 Swing 启动、中文自渲染与真实文字 `Main` 运行验收。更多矩阵、失败修正与手工验收记录见 [`docs/testing.md`](docs/testing.md)。
+最终 Maven 输出：`Tests run: 78, Failures: 0, Errors: 0, Skipped: 0`、`BUILD SUCCESS`。测试分布于 12 个测试类，既测试实体边界、真实 `play()` 主循环兼容性、图形界面会话控制器和中文资源，也测试43地点官方地标地图、反向出口、全图可达、双语导览、脚本跨三校区移动与到访记录，并新增图形会话/地标标签/离屏绘制的当前节点与出口高亮测试；另有 Windows 有窗口 Swing 启动、按钮路径自渲染与真实文字 `Main` 运行验收。更多矩阵、失败修正与手工验收记录见 [`docs/testing.md`](docs/testing.md)。
 
 ### 6.3 缺陷与修正
 
@@ -529,8 +531,11 @@ java -jar target\world-of-zuul-1.0.0.jar   # 启动图形界面
 | `2047bea` | 2026-12-25 16:18:40 | docs | 中文界面截图、README、测试记录与 REPORT 汉化同步 |
 | `02aced7` | 2026-12-26 10:44:43 | feat | 第四次真实迭代：三校区43地点文字地图、CampusMap、地标说明、地图命令，默认入口切回文字 Main |
 | `6409029` | 2026-12-26 10:44:46 | test | 新增 CampusMapTest/CampusGameTest 12项，更新命令表预期，总数63→75 |
+| `9c34e11` | 2026-12-26 10:45:36 | docs | 官方资料依据、三校区README、测试记录与报告同步 |
+| `08db2a4` | 2026-12-26 10:55:14 | feat | 按用户“可视化”反馈：CampusMapPainter、43节点分区彩色地图、当前节点/出口高亮、GuiMain默认可视化 |
+| `5078108` | 2026-12-26 10:55:16 | test | 新增CampusGuiTest 3项（图形会话/短标签/离屏高亮），总数75→78 |
 
-三校区资料说明、README、测试记录与本报告同步提交；提交前核对 `git status`。`target/`、`.idea/`、`out/` 等构建产物均在 `.gitignore` 中，不进入历史。第一轮已推送的最终提交 `28e06b0` 与第二轮新提交约相隔3小时38分，第二轮后约15分钟进入第三轮汉化，三校区轮在次日上午继续；均为反馈驱动的新提交，未重写旧历史。
+三校区资料说明、README、测试记录与本报告同步提交；提交前核对 `git status`。`target/`、`.idea/`、`out/` 等构建产物均在 `.gitignore` 中，不进入历史。第一轮已推送的最终提交 `28e06b0` 与第二轮新提交约相隔3小时38分，第二轮后约15分钟进入第三轮汉化，三校区轮在次日上午继续，随后按可视化反馈追加3个本地提交；均为反馈驱动的新提交，未重写旧历史。
 
 ### 7.2 PSP 式活动时间线
 
@@ -571,8 +576,8 @@ java -jar target\world-of-zuul-1.0.0.jar   # 启动图形界面
 - 独立 `Player` 统一维护当前位置、背包、容量与历史；拾取 / 超重 / 单件丢弃 / 全部丢弃 / 整理报告 / 魔法饼干扩容均可用，失败路径不破坏状态。
 - 第二轮新增 Java Swing 图形窗口与可执行 jar 默认入口：地图高亮、方向 / 拾取 / 丢弃 / 快捷按钮、容量进度条、活动记录和命令框均实际可用；原控制台入口保留。
 - 第三轮新增简体中文完整汉化：当轮默认 GUI 的标题、菜单、按钮、房间、物品、提示、日志、地图与方向均为中文，支持“查看/前往 东/拾取 地图/丢弃 全部/吃 魔法饼干”等中文命令；英文原命令词与原英文控制台保留可用；第四轮后该窗口为显式经典入口。
-- 第四轮按武汉理工大学南湖、鉴湖、马房山三片区扩大文字版：5→43个可步行地点，每处真实地标名、双语背景说明，新增`地图/map`文字地图/探索进度，全部双向四向连通；原七件物件/随机唯一魔法饼干/全部旧命令规则不变。默认jar切回中文文字`Main`，`--english`可英文，旧五房间中文GUI显式可运行。真实脚本23次移动穿越三校区到东院图书馆，验证24/43已探。
-- 源码 Javadoc 覆盖完整，JUnit 75 项通过；`javac -Xlint:all -Werror`、`javadoc -Xdoclint:all -Werror` 通过；可重复的 Maven Wrapper 构建与真实文字 `Main`/经典GUI实际启动已生效。
+- 第四轮按武汉理工大学南湖、鉴湖、马房山三片区扩大文字版：5→43个可步行地点，每处真实地标名、双语背景说明，新增`地图/map`文字地图/探索进度，全部双向四向连通；原七件物件/随机唯一魔法饼干/全部旧命令规则不变。默认jar用中文 `GuiMain` 打开43节点可视化三校区界面，金色当前节点、亮蓝出口线、按钮/输入框/日志与真实模型同步；`CampusMapPainter`只读领域对象；纯文字 `Main` 与 `--english` 仍可显式运行。真实脚本23次移动穿越三校区到东院图书馆验证24/43已探；GUI按钮点击到鉴湖大门截图与离屏测试验证高亮。
+- 源码 Javadoc 覆盖完整，JUnit 78 项通过；`javac -Xlint:all -Werror`、`javadoc -Xdoclint:all -Werror` 通过；可重复的 Maven Wrapper 构建、真实 `GuiMain` 可视化窗口与纯文字 `Main` 均已验证。
 
 ### 8.2 不足与可继续改进点
 

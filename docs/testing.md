@@ -9,10 +9,11 @@
 - **图形界面控制器测试**：`GameSession` 不创建窗口，测试向它逐行提交文本，断言返回的显示文本、玩家状态、结束标志、非法输入处理和多会话独立性。
 - **本地化集成测试**：以 `GameText.CHINESE` 创建固定种子的 `GameSession`，提交“查看”“前往 东”“拾取 地图”“丢弃 全部”等中文命令，断言中文房间、物品、提示、错误、超重数值、帮助与退出文本；同时验证默认英文测试全部保持通过。
 - **三校区地图与文字流程测试**：`CampusMapTest` 验证43地点数量/片区/双语地标/反向出口/全图BFS可达/物品分布/随机唯一魔法饼干/中英文文字导览；`CampusGameTest` 用真实 `play()`、中文 `Parser` 和脚本从南院南门跨鉴湖走到东院图书馆，验证24地点探索进度、地图命令与回退记录、英文 `map` 和原物件命令。
+- **三校区可视化测试**：`CampusGuiTest` 验证 `GameSession` 新构造器驱动同一三校区 Game 的查看/移动/地图/回退/拾取；地标短标签；以及 `CampusMapPainter` 离屏渲染43节点产生片区配色、金色当前节点和亮蓝当前出口。真实 `ZuulFrame` 通过 `UiSnapshot`/`UiFlowCapture` 实际按钮点击检查由南院南门→鉴湖大门的八个步骤并截图。
 - **图形界面冒烟 / 交互验收**：执行可执行 jar 确认 Swing 窗口启动并响应；另通过实际 Swing 组件的事件线程点击按钮，观察地图高亮、侧栏库存、容量进度条和活动记录同步变化。
 - **控制台手工验收**：从真实 `Main` 入口输入脚本，确认终端交互与自动测试一致。
 
-测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项，增加简体中文本地化测试后为 63 项，第四轮三校区文字地图新增12项后为 **75 项**。
+测试不访问网络业务服务；纯逻辑自动测试可重复，不依赖真实终端。首次全部逻辑测试为 46 项，增加 GUI 迭代后为 57 项，增加简体中文本地化测试后为 63 项，第四轮三校区文字地图新增12项后为75项，接入43地标可视化新增3项后为 **78 项**。
 
 ## 2. 环境与命令
 
@@ -49,7 +50,8 @@ java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain
 | `ChineseLocalizationTest` | 6 | 中文房间/物品/出口视图、中文指令流程、错误与边界提示、魔法饼干与超重、帮助/退出、中英文命令词兼容 |
 | `CampusMapTest` | 8 | 43地点/五片区数量、官方地标名、双向四向出口、全图可达、原七物件分布、随机唯一饼干、双语地标说明、中英文地图渲染 |
 | `CampusGameTest` | 4 | 真实中文Parser与地图到访/回退、南院→鉴湖→西院→东院24地点脚本、英文map、原拿取/物品命令在新地图有效 |
-| **合计** | **75** | 覆盖原功能、三项扩充、重构、GUI 控制层、中文本地化及三校区文字探索的正常、边界和失败路径 |
+| `CampusGuiTest` | 3 | 新地图图形会话、地标短标签压缩、离屏绘制多色地图/金色当前节点/亮蓝出口 |
+| **合计** | **78** | 覆盖原功能、三项扩充、重构、GUI 控制层、中文化、三校区文字及43节点可视化正常/边界路径 |
 
 测试类位于项目根 `test/cn/edu/whut/sept/zuul/`。`GameSessionTest` 与生产类同包，可把受控 `Random` 注入包级构造器，并直接观察 `Player` 状态，但不创建任何 Swing 窗口。`CampusMapTest` 直接构造 `CampusMap` 检查静态结构和真实双向关系；`CampusGameTest` 注入 UTF-8 脚本/内存输出驱动真实 `Game.play()`，不模拟输出文本。
 
@@ -93,7 +95,7 @@ java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain
 ## 5. 最终自动测试结果
 
 ```text
-Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 78, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -110,9 +112,10 @@ BUILD SUCCESS
 | ChineseLocalizationTest | 6 | 6 | 0 |
 | CampusMapTest | 8 | 8 | 0 |
 | CampusGameTest | 4 | 4 | 0 |
-| **合计** | **75** | **75** | **0** |
+| CampusGuiTest | 3 | 3 | 0 |
+| **合计** | **78** | **78** | **0** |
 
-执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译 16 个生产源文件（在15个旧文件基础上新增 `CampusMap`）、11 个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 已恢复为 `cn.edu.whut.sept.zuul.Main`，默认启动中文三校区文字探索；`--english` 可切英文，`GuiMain` 为旧五房间中文图形界面显式入口。
+执行入口为 Maven Wrapper。`mvnw.cmd clean verify` 成功编译17个生产源文件（新增 `CampusMap` 与 `CampusMapPainter`）、12个测试文件、执行全部测试并打包 `target/world-of-zuul-1.0.0.jar`；`javac -Xlint:all -Werror` 与 `javadoc -Xdoclint:all -Werror` 均无警告。jar 的 `META-INF/MANIFEST.MF` 中 `Main-Class` 为 `cn.edu.whut.sept.zuul.GuiMain`，**默认可视化版直接显示43地标三校区界面**；纯文字可显式 `java -cp target\classes cn.edu.whut.sept.zuul.Main [--english]`。
 
 ## 6. 手工验收记录
 
@@ -156,7 +159,11 @@ quit
 
 用真实 `java -cp target\classes cn.edu.whut.sept.zuul.Main` 输入中文脚本，通过真实 UTF-8 捕获：`地图` 输出五片区导览、当前标记与探索计数；`前往 北` 到厚德楼显示新地标说明；一路向北至心至楼、博学广场，向东到大创园拾取4.5 kg 笔记本电脑，再向北穿南湖地下通道，经鉴湖大门、鉴湖到北教一按 `地图`，显示真实“已探索 10 / 43 个地点”与各片区到访标记。另 `CampusGameTest.scriptedWalkConnectsAllThreeCampusesThroughParser` 从南门连续23次移动走到东院图书馆，检查24/43，覆盖南湖→鉴湖→马房山西院→马房山广场→东院全部三段；实际输出包含“你位于心至楼（南湖图书馆）。”“你位于爱特楼（IT楼）。”“你位于飞马广场。”“你位于东院图书馆。”等。
 
-文字流程图例：`●` 当前、`○` 已到访、`·` 未到访；探索记录只增不减，按 `回退` 不减少已访问。`地图` 可任意时刻查看，额外参数被忽略；帮助列出十个命令。英文 `--english` 仍使用英文地标/提示/地图，中文旧五房间规则测试保持通过。经典 `GuiMain` 保留上一轮已交付的五房间中文界面，不包含三校区新地图。
+文字流程图例：`●` 当前、`○` 已到访、`·` 未到访；探索记录只增不减，按 `回退` 不减少已访问。`地图` 可任意时刻查看，额外参数被忽略；帮助列出十个命令。英文 `--english` 仍使用英文地标/提示/地图，中文旧五房间规则测试保持通过。`GuiMain` 现已接入三校区可视化，见6.4。
+
+### 6.4 三校区可视化界面（默认入口）
+
+视觉问题反馈后把 `GuiMain` 的 `ZuulFrame` 接到 `GameSession(Random, GameText.CHINESE, CampusMap)`：窗口1540×1000，上方 `MapPanel` 用 `CampusMapPainter` 分五张彩色卡片展示全部43节点，金色当前节点、亮蓝出口线和“北/南/东/西”圆形方向标，下方保留查看/回退/物品/帮助/新游戏/退出快捷按钮、日志与中文输入框，左侧显示当前地标名称/长说明、可点击出口按钮、物品、背包与负重。`UiSnapshot` 自渲染初态显示南院南门金色、到厚德楼（北）与南湖体育中心（西）两条亮蓝连线；`UiFlowCapture` 通过真实 JButton `doClick()` 依次执行 `拾取地图→北×4→东→拾取笔记本电脑→北→北`，最终位于鉴湖大门：画面金节点移到鉴湖大门，三条亮蓝出口线/方向标显示向北到雅苑食堂、向南地下通道、向西鉴湖，侧栏显示当前位置、出口、房间无物、背包地图/笔记本电脑共5.0kg（100%），日志真实记录到达与地标。实拍保存为 `docs/images/campus-gui-initial.png` 与 `campus-gui-active.png`。这是同一43地点模型的可视化，不是另外五房间地图。
 
 ## 7. 未纳入自动化测试的范围
 

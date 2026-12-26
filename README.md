@@ -68,19 +68,20 @@
 
 开发与验证环境：Windows、JDK 17 及以上（本项目在 Eclipse Temurin JDK 21.0.13.1 上验证）、Maven Wrapper 3.4.0 / Maven 3.9.16。
 
-### 默认入口：武汉理工大学三校区文字探索版（4.0）
+### 默认入口：武汉理工大学三校区文字探索可视化版（4.1）
 
-`mvn clean package` 生成的可执行 jar 默认从 `Main` 启动**简体中文文字游戏**。在项目根目录打开 PowerShell：
+`mvn clean package` 生成的可执行 jar 默认从 `GuiMain` 启动**简体中文三校区可视化文字游戏**。同一个 `Game` 规则既可在顶部43地标图上点击/输入命令，也可用下面的纯文字入口运行。在项目根目录打开 PowerShell：
 
 ```powershell
 # 编译、执行全部测试并打包
 .\mvnw.cmd clean verify
 
-# 默认：中文三校区文字探索
+# 默认：中文三校区文字探索可视化版（Swing）
 java -jar target\world-of-zuul-1.0.0.jar
 
-# 可选：英文三校区文字探索
-java -jar target\world-of-zuul-1.0.0.jar --english
+# 可选：纯文字中文入口 / 英文入口
+java -cp target\classes cn.edu.whut.sept.zuul.Main
+java -cp target\classes cn.edu.whut.sept.zuul.Main --english
 ```
 
 #### 地图内容与依据
@@ -101,7 +102,8 @@ java -jar target\world-of-zuul-1.0.0.jar --english
 - **43 个可步行地点**为纯文字 `Room`；每处新增一句校园地标背景，`查看` 会显示位置、说明、出口、房间物品。
 - **原七件物品全部保留并散落三校区**：地图在南院南门、笔记本在博学主楼、三明治在雅苑食堂、笔记本电脑在大创园、电池在爱特楼、打印机在东院图书馆；魔法饼干仍在 43 个地点中随机且仅放一块。`拾取/丢弃/物品/吃魔法饼干`、负重 5.0 kg 与扩容规则不变。
 - **原命令继续可用**：`帮助 前往 退出 查看 回退 拾取 丢弃 物品 吃 地图`（英文 `help go quit look back take drop items eat map`），`back` 可多级回退，`take` 有超重提示等。
-- **教学与结构**：沿用原 `Game` 的 `CommandHandler` 注册表、`Parser`、`Room`、`Item`、`Player`；新增数据驱动的 `CampusMap`，只增加一个处理器 `map` 和 `Room` 的可选地标说明，没有另写一套游戏。旧五房间仍由包级构造函数完整保留，所以原 63 项文字/中文 GUI 回归测试仍通过；新增加 12 项三校区测试后共 **75 项**通过。
+- **可视化界面（默认入口）**：`GuiMain`/`ZuulFrame` 已接入43地点 `GameSession`，顶部 `MapPanel` 用 `CampusMapPainter` 分五片区绘制 **43 个真实地标**：南湖校区南院（绿）、鉴湖校区（蓝）、马房山西院（金）、两院连廊（橙）、马房山东院（紫）。隐藏括号别名形成紧凑标签；**金色节点**是当前房间，**亮蓝连线和小圆方向标**显示当前所有可走出口。点击方向按钮/输入“查看”“地图”“拾取 地图”“物品”“回退”等命令，真实模型刷新金色位置、路线、文字说明、可拾取物品与背包；原有 `GameSession` 命令管线未绕过。截图见 [campus-gui-initial.png](docs/images/campus-gui-initial.png) 与 [campus-gui-active.png](docs/images/campus-gui-active.png)。
+- **教学与结构**：沿用原 `Game` 的 `CommandHandler` 注册表、`Parser`、`Room`、`Item`、`Player`；新增数据驱动的 `CampusMap`、只增加一个处理器 `map` 和 `Room` 的可选地标说明，没有另写一套游戏。旧五房间仍由包级构造函数完整保留，所以原 63 项文字/中文 GUI 回归测试仍通过；三校区地图12项加可视化适配3项后共 **78 项**通过。
 
 可以直接试的中文示例：
 
@@ -110,14 +112,8 @@ java -jar target\world-of-zuul-1.0.0.jar --english
 - 在初始南院南门输入 `拾取 地图`、`物品`；走至大创园可试 `拾取 笔记本电脑`（4.5 kg，剩余容量 0.5 kg）。
 - 从博学广场向东到大创园，再向北进南湖地下通道、向北到鉴湖大门，继续北行可经学海园区进入马房山西院，再经马房山广场到东院。
 
-### 经典中文图形界面（保留）
+### 图形界面与模型边界
 
-上一轮的简体中文 Swing 窗口仍保留，展示原五房间校园规则，不包含三校区新地图。显式运行：
-
-```powershell
-java -cp target\world-of-zuul-1.0.0.jar cn.edu.whut.sept.zuul.GuiMain
-```
-
-该窗口完整汉化，可用按钮或中文命令“查看”“前往 东”“拾取 地图”“丢弃 全部”“吃 魔法饼干”等，截图见 [docs/images/gui-initial.png](docs/images/gui-initial.png) 与 [docs/images/gui-playing.png](docs/images/gui-playing.png)。其领域规则仍是 `Game` / `Parser` / `GameSession` 与 `GameText.CHINESE`；三校区版也使用同一 `Game`，只是注入 `CampusMap` 布局。初始负重上限 5.0 kg；旧五房间版魔法饼干仍随机放在一个房间，吃掉后永久增加 5.0 kg。设计说明见 [REPORT.md](REPORT.md)，过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。
+上一轮的五房间中文卡片界面截图仍保留在 `docs/images/gui-initial.png` 与 `gui-playing.png` 作为过程记录；当前 `GuiMain` 打开的是新的43地标三校区可视化窗口。`MapPanel` 仍兼容五房间 `CampusMap == null` 的旧构造模式，`GameSession` 新增三校区构造器，`CampusMapPainter` 只读取地图片区/出口/当前房间，不改变游戏状态；离屏渲染测试确认金节点、亮蓝出口、多片区配色真实产生。初始负重上限 5.0 kg；旧五房间版魔法饼干仍随机放在一个房间，吃掉后永久增加 5.0 kg。设计说明见 [REPORT.md](REPORT.md)，过程记录见 [docs/development-plan.md](docs/development-plan.md) 和 [docs/testing.md](docs/testing.md)。
 
 首次执行 `mvnw.cmd` 需要联网下载 Maven 及 JUnit 依赖，随后可从本机 Maven 缓存离线运行。Linux / macOS 使用 `./mvnw clean verify`，游戏启动使用 `./mvnw clean package && java -jar target/world-of-zuul-1.0.0.jar`。
