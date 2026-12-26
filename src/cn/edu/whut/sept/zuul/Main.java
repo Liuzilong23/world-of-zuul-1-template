@@ -7,7 +7,8 @@ import java.util.Scanner;
  * World of Zuul 三校区文字探索版的启动入口。
  *
  * <p>默认创建中文三校区 {@link Game} 并启动交互主循环；传入 {@code --english} 可启动
- * 英文三校区界面。原有五房间规则仍通过包级构造器及经典界面保留。</p>
+ * 英文三校区界面。可执行 jar 默认改为从 {@link GuiMain} 启动同一三校区世界的可视化版，
+ * 本入口可用 {@code java -cp target/classes ...Main} 显式运行纯文字模式。</p>
  *
  * @author Michael Kölling and David J. Barnes
  * @version 1.0

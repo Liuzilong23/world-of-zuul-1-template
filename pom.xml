@@ -58,7 +58,7 @@
                     <archive>
                         <manifest>
                             <!-- The executable jar opens the Swing UI; Main stays the console entry. -->
-                                <mainClass>cn.edu.whut.sept.zuul.Main</mainClass>
+                                <mainClass>cn.edu.whut.sept.zuul.GuiMain</mainClass>
                         </manifest>
                     </archive>
                 </configuration>

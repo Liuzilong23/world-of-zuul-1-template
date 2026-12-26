@@ -10,6 +10,7 @@ import java.awt.Font;
 import java.awt.Insets;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -128,12 +129,14 @@ public final class ZuulFrame extends JFrame
      */
     public ZuulFrame()
     {
-        super("World of Zuul · 校园探险（汉化版）");
-        this.session = new GameSession(GameText.CHINESE);
+        super("World of Zuul · 武理三校区文字探索（可视化版）");
+        Random random = new Random();
+        CampusMap campus = new CampusMap(GameText.CHINESE, random);
+        this.session = new GameSession(random, GameText.CHINESE, campus);
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(1120, 760));
-        setSize(1260, 850);
+        setMinimumSize(new Dimension(1340, 900));
+        setSize(1540, 1000);
         setLocationRelativeTo(null);
 
         JPanel root = new JPanel(new BorderLayout());
@@ -141,7 +144,7 @@ public final class ZuulFrame extends JFrame
         setContentPane(root);
 
         // 先创建需要被刷新方法访问的组件，再组装整体布局。
-        mapPanel = new MapPanel(session.getRooms(), session.getText());
+        mapPanel = new MapPanel(campus, session.getRooms(), session.getText());
         logArea = new JTextArea();
         locationLabel = new JLabel();
         capacityBar = new JProgressBar(0, 1000);
@@ -181,7 +184,7 @@ public final class ZuulFrame extends JFrame
         title.setFont(new Font("Segoe UI", Font.BOLD, 26));
         title.setForeground(Color.WHITE);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel subtitle = new JLabel("校园探险  ·  汉化图形版");
+        JLabel subtitle = new JLabel("武汉理工大学三校区 · 文字探索可视化版");
         subtitle.setFont(new Font(UI_FONT, Font.PLAIN, 14));
         subtitle.setForeground(new Color(148, 163, 184));
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -387,9 +390,9 @@ public final class ZuulFrame extends JFrame
     private void greetAndRefresh()
     {
         logArea.setText("");
-        appendLog("欢迎来到 World of Zuul 校园探险！\n"
-                + "你可以使用地图、方向按钮和物品按钮探索，\n"
-                + "也可以在下方输入中文命令，例如“帮助”“查看”“前往 东”。\n");
+        appendLog("欢迎来到 World of Zuul · 武汉理工大学三校区文字探索！\n"
+                + "上方是南湖、鉴湖、马房山 43 个真实地标的可视化地图，金色为当前地点。\n"
+                + "点击方向按钮或输入“前往 北”“查看”“地图”“物品”“帮助”等中文命令探索。\n");
         appendLog(session.execute("查看"));
         refreshUi();
     }

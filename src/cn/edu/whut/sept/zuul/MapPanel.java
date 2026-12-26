@@ -66,6 +66,9 @@ public final class MapPanel extends JPanel
     /** 地图标题、房间标签和方向名称使用的语言。 */
     private final transient GameText text;
 
+    /** 三校区地图；为 null 时绘制原五房间教学地图。 */
+    private final transient CampusMap campus;
+
     /** 每个房间节点中心相对于面板的归一化坐标。 */
     private final transient Map<Room, Point2D.Double> positions;
 
@@ -92,6 +95,7 @@ public final class MapPanel extends JPanel
      */
     public MapPanel(List<Room> rooms, GameText text)
     {
+        this.campus = null;
         this.rooms = List.copyOf(Objects.requireNonNull(rooms, "rooms must not be null"));
         this.text = Objects.requireNonNull(text, "text must not be null");
         this.positions = new HashMap<>();
@@ -113,6 +117,29 @@ public final class MapPanel extends JPanel
         getAccessibleContext().setAccessibleName("校园地图");
         getAccessibleContext().setAccessibleDescription(
                 "五个校园房间的示意图，当前所在房间与可走出口以高亮显示。");
+    }
+
+    /**
+     * 使用三校区地图创建可展示43地标的校园示意图。
+     *
+     * @param campus 三校区地图，不能为 {@code null}
+     * @param rooms 全部房间，必须与地图一致
+     * @param text 地图标签与方向名称使用的语言，不能为 {@code null}
+     * @throws NullPointerException 当参数为 {@code null} 时抛出
+     */
+    public MapPanel(CampusMap campus, List<Room> rooms, GameText text)
+    {
+        this.campus = Objects.requireNonNull(campus, "campus must not be null");
+        this.rooms = List.copyOf(Objects.requireNonNull(rooms, "rooms must not be null"));
+        this.text = Objects.requireNonNull(text, "text must not be null");
+        this.positions = new HashMap<>();
+        setBackground(BACKGROUND_START);
+        setPreferredSize(new Dimension(1000, 468));
+        setMinimumSize(new Dimension(900, 420));
+        setOpaque(true);
+        getAccessibleContext().setAccessibleName("武汉理工大学三校区可视化地图");
+        getAccessibleContext().setAccessibleDescription(
+                "包含南湖校区南院、鉴湖校区、马房山校区西院、两院连廊、东院的43个地点示意图。金色节点为当前地点，亮蓝色线为可走出口。");
     }
 
     /**
@@ -154,6 +181,11 @@ public final class MapPanel extends JPanel
 
             int width = getWidth();
             int height = getHeight();
+            if(campus != null)
+            {
+                CampusMapPainter.paint(g2, width, height, campus, currentRoom, text);
+                return;
+            }
             g2.setPaint(new GradientPaint(0, 0, BACKGROUND_START, width, height, BACKGROUND_END));
             g2.fillRect(0, 0, width, height);
 

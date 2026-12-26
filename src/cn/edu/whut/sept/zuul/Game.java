@@ -551,4 +551,14 @@ public class Game
     {
         return rooms;
     }
+
+    /**
+     * 返回本局使用的三校区地图；旧五房间兼容模式返回 {@code null}。
+     *
+     * @return 三校区地图或 {@code null}
+     */
+    CampusMap getCampusMap()
+    {
+        return campus;
+    }
 }

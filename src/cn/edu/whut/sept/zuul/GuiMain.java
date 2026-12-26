@@ -8,11 +8,11 @@ import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
 
 /**
- * World of Zuul 经典五房间中文图形界面的显式启动入口。
+ * World of Zuul 武汉理工大学三校区文字探索的可视化启动入口。
  *
  * <p>在 Swing 事件调度线程中设置 Nimbus 外观并创建简体中文的 {@link ZuulFrame}。
- * 自 4.0 起，可执行 jar 默认从 {@link Main} 启动扩展后的三校区文字游戏；
- * 本类保留为原五房间教学规则的中文卡片式图形演示，可用 classpath 方式显式运行。</p>
+ * 窗口上方用 {@link MapPanel} 展示三校区43地标可视图，按钮/输入框与可执行 jar 默认
+ * 文字入口共用同一 CampusMap/Game/Player 规则。</p>
  *
  * @since 2.1
  */
@@ -27,7 +27,7 @@ public final class GuiMain
     }
 
     /**
-     * 程序入口：启用 Nimbus 外观并显示主窗口。
+     * 可视化程序入口：启用 Nimbus 外观并显示三校区主窗口。
      *
      * @param args 命令行参数，本程序不使用
      */

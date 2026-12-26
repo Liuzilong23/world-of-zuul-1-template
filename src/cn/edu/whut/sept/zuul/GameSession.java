@@ -57,6 +57,18 @@ public final class GameSession
     }
 
     /**
+     * 使用独立随机源、指定语言和三校区地图创建新的图形界面会话。
+     *
+     * @param text 语言资源，不能为 {@code null}
+     * @param campus 三校区地图，不能为 {@code null}
+     * @throws NullPointerException 当任一参数为 {@code null} 时抛出
+     */
+    public GameSession(GameText text, CampusMap campus)
+    {
+        this(new Random(), text, campus);
+    }
+
+    /**
      * 使用指定随机源创建一局可重复测试的会话。
      *
      * @param random 决定魔法饼干初始房间的随机源，不能为 {@code null}
@@ -76,12 +88,25 @@ public final class GameSession
      */
     GameSession(Random random, GameText text)
     {
+        this(random, text, null);
+    }
+
+    /**
+     * 使用指定随机源、语言和可选三校区地图创建会话。
+     *
+     * @param random 随机源，不能为 {@code null}
+     * @param text 语言资源，不能为 {@code null}
+     * @param campus 三校区地图；{@code null} 时保留旧五房间布局
+     * @throws NullPointerException 当必需参数为 {@code null} 时抛出
+     */
+    GameSession(Random random, GameText text, CampusMap campus)
+    {
         Objects.requireNonNull(random, "random must not be null");
         this.text = Objects.requireNonNull(text, "text must not be null");
         outputBytes = new ByteArrayOutputStream();
         output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8);
         // 图形界面不调用 Scanner；传入空的脚本化输入即可满足 Game 的依赖。
-        game = new Game(new Scanner(""), output, random, this.text);
+        game = new Game(new Scanner(""), output, random, this.text, campus);
         parser = new Parser(new Scanner(""), output, this.text);
     }
 
@@ -161,5 +186,15 @@ public final class GameSession
     List<Room> getRooms()
     {
         return game.getRooms();
+    }
+
+    /**
+     * 返回本局使用的三校区地图；旧五房间模式返回 {@code null}。
+     *
+     * @return 三校区地图或 {@code null}
+     */
+    CampusMap getCampusMap()
+    {
+        return game.getCampusMap();
     }
 }
