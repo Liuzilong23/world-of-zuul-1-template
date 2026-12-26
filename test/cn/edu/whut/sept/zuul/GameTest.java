@@ -127,7 +127,7 @@ class GameTest
     }
 
     /**
-     * 验证 help 列出全部九个合法命令词，并保持稳定空格格式。
+     * 验证 help 列出全部十个合法命令词，并保持稳定空格格式。
      */
     @Test
     void helpListsEveryLegalCommand()
@@ -138,7 +138,7 @@ class GameTest
 
         assertTrue(captured().contains(
                 "Your command words are:\n"
-                        + "help  go  quit  look  back  take  drop  items  eat  \n"));
+                        + "help  go  quit  look  back  take  drop  items  eat  map  \n"));
     }
 
     /**

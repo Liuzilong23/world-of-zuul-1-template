@@ -1,0 +1,204 @@
+package cn.edu.whut.sept.zuul;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayDeque;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 三校区扩展地图的结构、连通性、地标、物品与文字导览测试。
+ */
+class CampusMapTest
+{
+    /** 43 个地点分属南院11、鉴湖10、西院10、连廊1、东院11。 */
+    @Test
+    void hasFortyThreeRoomsAcrossRequestedCampuses()
+    {
+        CampusMap map = new CampusMap(GameText.CHINESE, new Random(0L));
+        assertEquals(43, map.rooms().size());
+        assertEquals("南院南门（卓越门）", map.startRoom().getShortDescription());
+        assertEquals(43, new HashSet<>(map.rooms()).size());
+        EnumMap<CampusMap.Area, Integer> counts = new EnumMap<>(CampusMap.Area.class);
+        for(Room room : map.rooms())
+        {
+            counts.merge(map.areaOf(room), 1, Integer::sum);
+        }
+        assertEquals(11, counts.get(CampusMap.Area.NANHU_SOUTH));
+        assertEquals(10, counts.get(CampusMap.Area.JIANHU));
+        assertEquals(10, counts.get(CampusMap.Area.MAFANG_WEST));
+        assertEquals(1, counts.get(CampusMap.Area.MAFANG_LINK));
+        assertEquals(11, counts.get(CampusMap.Area.MAFANG_EAST));
+        assertEquals(43, counts.values().stream().mapToInt(Integer::intValue).sum());
+    }
+
+    /** 地图包含官方命名方案中的代表性图书馆、湖区、教学楼、食堂与两院地标。 */
+    @Test
+    void namesComeFromOfficialLandmarks()
+    {
+        CampusMap map = new CampusMap(GameText.CHINESE, new Random(0L));
+        Set<String> names = new HashSet<>();
+        for(Room room : map.rooms())
+        {
+            names.add(room.getShortDescription());
+        }
+        for(String expected : List.of("心至楼（南湖图书馆）", "博学广场", "大创园", "梅岭",
+                "南湖地下通道", "鉴湖", "北院第一教学楼（北教一）", "爱特楼（IT楼）",
+                "学海楼", "学海园区", "雅苑食堂", "韵苑食堂", "飞马广场", "腾飞楼",
+                "西院教学楼群", "工大楼（材料学院）", "德生楼（光纤中心）", "逸夫楼",
+                "恬苑食堂", "马房山广场（马房山通道）", "思源广场", "武工楼",
+                "致远楼（东院第一教学楼）", "弘毅楼（东院第四教学楼）", "玉成楼（东院第五教学楼）",
+                "求实楼（东院综合楼）", "汽车学院楼", "机电学院楼", "东院南门"))
+        {
+            assertTrue(names.contains(expected), "missing landmark: " + expected);
+        }
+    }
+
+    /** 每个出口都有反向出口并回到原房间，方向只能是四个基本方向。 */
+    @Test
+    void everyExitIsBidirectionalAndCardinal()
+    {
+        CampusMap map = new CampusMap(GameText.ENGLISH, new Random(0L));
+        Set<String> cardinal = Set.of("north", "east", "south", "west");
+        for(Room room : map.rooms())
+        {
+            assertFalse(room.getExitDirections().isEmpty(), room.getShortDescription());
+            assertTrue(cardinal.containsAll(room.getExitDirections()));
+            for(String direction : room.getExitDirections())
+            {
+                Room target = room.getExit(direction);
+                boolean hasReturn = target.getExitDirections().stream()
+                        .anyMatch(back -> target.getExit(back) == room);
+                assertTrue(hasReturn, room.getShortDescription() + " -> " + target.getShortDescription());
+            }
+        }
+    }
+
+    /** 从南院南门步行 BFS 可访问全部43个地点，不存在孤立点。 */
+    @Test
+    void all43RoomsAreReachableFromSouthGate()
+    {
+        CampusMap map = new CampusMap(GameText.CHINESE, new Random(0L));
+        Set<Room> seen = new HashSet<>();
+        ArrayDeque<Room> queue = new ArrayDeque<>();
+        queue.add(map.startRoom());
+        seen.add(map.startRoom());
+        while(!queue.isEmpty())
+        {
+            Room room = queue.removeFirst();
+            for(String direction : room.getExitDirections())
+            {
+                Room next = room.getExit(direction);
+                if(seen.add(next))
+                {
+                    queue.addLast(next);
+                }
+            }
+        }
+        assertEquals(43, seen.size());
+    }
+
+    /** 原七件物件全部保留，魔法饼干恰好一块且会随随机种子出现在不同地点。 */
+    @Test
+    void originalItemsAreDistributedAndCookieIsUniqueAndRandom()
+    {
+        CampusMap first = new CampusMap(GameText.ENGLISH, new Random(0L));
+        int total = 0;
+        int cookies = 0;
+        for(Room room : first.rooms())
+        {
+            for(Item item : room.getItems())
+            {
+                total++;
+                if("cookie".equals(item.getName()))
+                {
+                    cookies++;
+                }
+            }
+        }
+        assertEquals(7, total, "six original ordinary items plus one magic cookie");
+        assertEquals(1, cookies);
+        Set<String> cookieLocations = new HashSet<>();
+        for(long seed = 0; seed < 20; seed++)
+        {
+            CampusMap map = new CampusMap(GameText.ENGLISH, new Random(seed));
+            for(Room room : map.rooms())
+            {
+                if(room.getItems().stream().anyMatch(item -> "cookie".equals(item.getName())))
+                {
+                    cookieLocations.add(room.getShortDescription());
+                }
+            }
+        }
+        assertTrue(cookieLocations.size() > 3);
+    }
+
+    /** 每个地点有非空双语地标说明，中文完整描述包含名称、说明、出口和物品。 */
+    @Test
+    void landmarksCarryLocalizedLoreInLongDescription()
+    {
+        CampusMap chinese = new CampusMap(GameText.CHINESE, new Random(0L));
+        for(Room room : chinese.rooms())
+        {
+            assertFalse(room.getLore().isBlank(), room.getShortDescription());
+            String description = room.getLongDescription();
+            assertTrue(description.startsWith("你位于" + room.getShortDescription() + "。\n"));
+            assertTrue(description.contains(room.getLore()));
+            assertTrue(description.contains("出口："));
+            assertTrue(description.contains("物品："));
+        }
+        CampusMap english = new CampusMap(GameText.ENGLISH, new Random(0L));
+        for(Room room : english.rooms())
+        {
+            assertFalse(room.getLore().isBlank());
+            assertTrue(room.getLongDescription().startsWith("You are at "));
+            assertTrue(room.getLongDescription().contains("Exits:"));
+            assertTrue(room.getLongDescription().contains("Items:"));
+        }
+    }
+
+    /** 中文导览包含当前位置、已到访标记、全部43个名称、片区统计、当前出口和操作提示。 */
+    @Test
+    void chineseMapRendersExplorationStateAndExits()
+    {
+        CampusMap map = new CampusMap(GameText.CHINESE, new Random(0L));
+        List<Room> rooms = map.rooms();
+        Room current = rooms.get(2);
+        String text = map.render(current, Set.of(rooms.get(0), current), GameText.CHINESE);
+        assertTrue(text.contains("武汉理工大学 · 三校区文字地图"));
+        assertTrue(text.contains("已探索 2 / 43 个地点"));
+        assertTrue(text.contains("●" + current.getShortDescription()));
+        assertTrue(text.contains("○" + rooms.get(0).getShortDescription()));
+        assertTrue(text.contains("南湖校区 · 南院  [2/11]"));
+        assertTrue(text.contains("鉴湖校区（南湖校区北院）"));
+        assertTrue(text.contains("马房山校区 · 西院"));
+        assertTrue(text.contains("马房山校区 · 东院"));
+        assertTrue(text.contains("你在「" + current.getShortDescription() + "」。当前出口："));
+        assertTrue(text.contains("提示：输入“前往 方向”移动"));
+        for(Room room : rooms)
+        {
+            assertTrue(text.contains(room.getShortDescription()), room.getShortDescription());
+        }
+    }
+
+    /** 英文导览与欢迎语可工作，英文名称不会混入中文片区标题。 */
+    @Test
+    void englishMapAndWelcomeAreLocalized()
+    {
+        CampusMap map = new CampusMap(GameText.ENGLISH, new Random(0L));
+        String text = map.render(map.startRoom(), Set.of(map.startRoom()), GameText.ENGLISH);
+        assertTrue(text.contains("=== WUT THREE-CAMPUS TEXT MAP ==="));
+        assertTrue(text.contains("Explored 1 / 43 places"));
+        assertTrue(text.contains("NANHU CAMPUS · SOUTH COURT  [1/11]"));
+        assertTrue(text.contains("Available exits:"));
+        assertTrue(text.contains("●the South Gate of Nanhu South Court"));
+        assertTrue(map.welcome(GameText.ENGLISH).contains("43 places"));
+        assertTrue(map.welcome(GameText.CHINESE).contains("43 个地点"));
+    }
+}
