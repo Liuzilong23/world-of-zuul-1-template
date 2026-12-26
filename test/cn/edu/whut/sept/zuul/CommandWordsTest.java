@@ -25,7 +25,7 @@ class CommandWordsTest
     {
         CommandWords words = new CommandWords();
         List<String> expected = List.of(
-                "help", "go", "quit", "look", "back", "take", "drop", "items", "eat", "map");
+                "help", "go", "quit", "look", "back", "take", "drop", "items", "eat", "map", "use");
 
         assertEquals(expected, words.getValidCommands());
         for(String command : expected)

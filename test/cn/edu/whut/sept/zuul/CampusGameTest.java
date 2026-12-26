@@ -54,24 +54,26 @@ class CampusGameTest
         assertEquals("南院南门（卓越门）", game.getPlayer().getCurrentRoom().getShortDescription());
     }
 
-    /** 从南院南门沿真实出口一路走到马房山东院图书馆，跨三个校区 24 个地点。 */
+    /** 从南院南门出发，途中两次进食堂补充体力，最终走到马房山东院图书馆。 */
     @Test
     void scriptedWalkConnectsAllThreeCampusesThroughParser()
     {
         String script = String.join("\n",
-                "前往 北", "前往 北", "前往 北", "前往 北", "前往 东", "前往 北", "前往 北",
-                "前往 西", "前往 北", "前往 东", "前往 东", "前往 北", "前往 北", "前往 北",
-                "前往 北", "前往 北", "前往 北", "前往 东", "前往 北", "前往 东",
-                "前往 东", "前往 东", "前往 东", "地图", "退出", "");
+                "前往 北", "前往 北", "前往 北", "前往 北", "前往 东", "前往 北", "前往 北", "前往 北",
+                "拾取 三明治", "吃 三明治",
+                "前往 南", "前往 西", "前往 北", "前往 东", "前往 东", "前往 北", "前往 东",
+                "拾取 热干面", "吃 热干面", "前往 西", "前往 北", "前往 北", "前往 北", "前往 北",
+                "前往 北", "前往 东", "前往 北", "前往 东", "前往 东", "前往 东", "前往 东",
+                "地图", "退出", "");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         PrintStream output = new PrintStream(bytes, true, StandardCharsets.UTF_8);
-        Game game = new Game(new Scanner(script), output, new Random(0L), GameText.CHINESE,
-                new CampusMap(GameText.CHINESE, new Random(0L)));
+        Game game = new Game(new Scanner(script), output, new Random(10L), GameText.CHINESE,
+                new CampusMap(GameText.CHINESE, new Random(10L)));
 
         game.play();
 
         String text = bytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
-        assertEquals("东院图书馆", game.getPlayer().getCurrentRoom().getShortDescription());
+        assertEquals("东院图书馆", game.getPlayer().getCurrentRoom().getShortDescription(), text);
         assertTrue(text.contains("你位于心至楼（南湖图书馆）。"));
         assertTrue(text.contains("你位于爱特楼（IT楼）。"));
         assertTrue(text.contains("你位于飞马广场。"));
@@ -79,7 +81,7 @@ class CampusGameTest
         assertTrue(text.contains("你位于东院图书馆。"));
         assertTrue(text.contains("东院同学们借阅和自习的图书馆"));
         assertTrue(text.contains("打印机 - 一台小巧的办公打印机 (7.0 kg)"));
-        assertTrue(text.contains("已探索 24 / 43 个地点"));
+        assertTrue(text.contains("已探索 26 / 43 个地点"));
         for(String campus : new String[] {"南湖校区 · 南院", "鉴湖校区（南湖校区北院）",
                 "马房山校区 · 西院", "马房山校区 · 东院"})
         {

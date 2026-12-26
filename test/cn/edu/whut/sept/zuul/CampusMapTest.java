@@ -104,25 +104,36 @@ class CampusMapTest
         assertEquals(43, seen.size());
     }
 
-    /** 原七件物件全部保留，魔法饼干恰好一块且会随随机种子出现在不同地点。 */
+    /** 新校园物件按逻辑分布，八种魔法物品各一件，随机位置避开起点且各局变化。 */
     @Test
     void originalItemsAreDistributedAndCookieIsUniqueAndRandom()
     {
         CampusMap first = new CampusMap(GameText.ENGLISH, new Random(0L));
-        int total = 0;
         int cookies = 0;
+        java.util.EnumMap<Item.Kind, Integer> kinds = new java.util.EnumMap<>(Item.Kind.class);
         for(Room room : first.rooms())
         {
             for(Item item : room.getItems())
             {
-                total++;
+                kinds.merge(item.getKind(), 1, Integer::sum);
                 if("cookie".equals(item.getName()))
                 {
                     cookies++;
                 }
             }
         }
-        assertEquals(7, total, "six original ordinary items plus one magic cookie");
+        assertEquals(26, kinds.values().stream().mapToInt(Integer::intValue).sum());
+        assertEquals(3, kinds.get(Item.Kind.FOOD));
+        assertEquals(3, kinds.get(Item.Kind.BATTERY));
+        assertEquals(3, kinds.get(Item.Kind.MAINBOARD));
+        assertEquals(3, kinds.get(Item.Kind.MONITOR));
+        assertEquals(1, kinds.get(Item.Kind.BAG));
+        for(Item.Kind kind : new Item.Kind[] {Item.Kind.PORTAL, Item.Kind.SHIELD, Item.Kind.WATCH,
+                Item.Kind.LURE_BELL, Item.Kind.COMPASS, Item.Kind.PARTS_BOX, Item.Kind.TONIC, Item.Kind.FEATHER})
+        {
+            assertEquals(1, kinds.get(kind), kind.name());
+        }
+        assertEquals(4, kinds.get(Item.Kind.RELIC));
         assertEquals(1, cookies);
         Set<String> cookieLocations = new HashSet<>();
         for(long seed = 0; seed < 20; seed++)
@@ -137,6 +148,24 @@ class CampusMapTest
             }
         }
         assertTrue(cookieLocations.size() > 3);
+        // 罗盘/零件盒等魔法物品位置对每个种子都是随机房间，不固定绑在特定地标。
+        Set<String> portalLocations = new HashSet<>();
+        for(long seed = 0; seed < 20; seed++)
+        {
+            CampusMap map = new CampusMap(GameText.ENGLISH, new Random(seed));
+            for(Room room : map.rooms())
+            {
+                if(room == map.startRoom())
+                {
+                    assertTrue(room.getItems().stream().noneMatch(item -> item.getKind() == Item.Kind.PORTAL));
+                }
+                if(room.getItems().stream().anyMatch(item -> item.getKind() == Item.Kind.PORTAL))
+                {
+                    portalLocations.add(room.getShortDescription());
+                }
+            }
+        }
+        assertTrue(portalLocations.size() > 8);
     }
 
     /** 每个地点有非空双语地标说明，中文完整描述包含名称、说明、出口和物品。 */
